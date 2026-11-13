@@ -1,0 +1,43 @@
+#!/usr/bin/env node
+/**
+ * Runs `expo <args>` with environment variables fetched from Expo (EAS), so no
+ * local .env file is needed. Extra CLI args are forwarded to expo, e.g.
+ *   npm start -- --clear
+ *   npm run web -- --port 8082
+ * Environment defaults to development; override with EAS_ENV=preview.
+ *
+ * Both CLIs are invoked with node directly (no shell), so behaviour is the
+ * same on Windows, macOS and Linux. Values are only held in memory.
+ */
+const { spawnSync } = require('node:child_process');
+const path = require('node:path');
+
+const environment = process.env.EAS_ENV ?? 'development';
+const binOf = (pkg, rel) => path.join(path.dirname(require.resolve(`${pkg}/package.json`)), rel);
+
+const list = spawnSync(
+  process.execPath,
+  [binOf('eas-cli', 'bin/run'), 'env:list', '--environment', environment, '--include-sensitive'],
+  { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] },
+);
+if (list.status !== 0) {
+  console.error('Could not fetch EAS environment variables (see error above). If logged out, run: npx eas login');
+  process.exit(list.status ?? 1);
+}
+
+const cloudEnv = {};
+for (const line of list.stdout.split(/\r?\n/)) {
+  const match = /^([A-Z_][A-Z0-9_]*)=(.*)$/.exec(line.trim());
+  if (match) cloudEnv[match[1]] = match[2];
+}
+if (Object.keys(cloudEnv).length === 0) {
+  console.error(`No EAS environment variables found for "${environment}".`);
+  process.exit(1);
+}
+console.error(`Loaded ${Object.keys(cloudEnv).join(', ')} from EAS (${environment}).`);
+
+const result = spawnSync(process.execPath, [binOf('expo', 'bin/cli'), ...process.argv.slice(2)], {
+  stdio: 'inherit',
+  env: { ...process.env, ...cloudEnv },
+});
+process.exit(result.status ?? 1);
