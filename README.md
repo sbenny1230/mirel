@@ -24,12 +24,16 @@ moments, gift ideas, birthdays. Mirel nudges you to be intentional with them.
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in your Supabase URL + publishable key
-npm test                     # crypto + sync test suites
-npm run typecheck
-npm run lint
-npx expo start               # press w for web
+npx eas login                # once; env vars are stored in Expo, not in files
+npm start                    # press w for web (or: npm run web)
+npm run check                # typecheck, lint, format, dead code, tests
 ```
+
+`npm start`/`web`/`ios`/`android` fetch environment variables from Expo
+(EAS) for the `development` environment and keep them in memory only. Extra
+args are forwarded (`npm start -- --clear`); use `EAS_ENV=preview npm start`
+for another environment. Without an Expo login, copy `.env.example` to
+`.env.local` and run `npm run start:local`.
 
 Native modules (libsodium, SQLite) mean iOS and Android need a **development
 build**, not Expo Go: `npx expo run:android`, or
@@ -40,8 +44,10 @@ build**, not Expo Go: `npx expo run:android`, or
 1. Create a free project at [supabase.com](https://supabase.com).
 2. Run [`supabase/migrations/20261113000000_init.sql`](supabase/migrations/20261113000000_init.sql),
    either in the SQL editor or with `npx supabase db push`.
-3. Copy the project URL and **publishable** key into `.env.local`. Never put
-   the secret/service-role key in the app.
+3. Store the project URL and **publishable** key as EAS environment variables
+   (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) in the
+   Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
+   key in the app.
 
 ## Project layout
 
