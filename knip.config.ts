@@ -14,6 +14,10 @@ const config: KnipConfig = {
     'expo-web-browser',
     // False positive: knip's Expo plugin assumes it; app.json doesn't use updates.
     'expo-updates',
+    // Loaded via a computed require path in scripts/expo-with-cloud-env.js.
+    'eas-cli',
+    // Loaded dynamically by the Expo CLI when EXPO_UNSTABLE_MCP_SERVER=1.
+    'expo-mcp',
   ],
 };
 

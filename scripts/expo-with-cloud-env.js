@@ -6,6 +6,9 @@
  *   npm run web -- --port 8082
  * Environment defaults to development; override with EAS_ENV=preview.
  *
+ * `--mcp` (consumed here, not passed to expo) enables the Expo MCP server's
+ * local tools (screenshots, logs, route sitemap) for AI assistants.
+ *
  * Both CLIs are invoked with node directly (no shell), so behaviour is the
  * same on Windows, macOS and Linux. Values are only held in memory.
  */
@@ -36,8 +39,12 @@ if (Object.keys(cloudEnv).length === 0) {
 }
 console.error(`Loaded ${Object.keys(cloudEnv).join(', ')} from EAS (${environment}).`);
 
-const result = spawnSync(process.execPath, [binOf('expo', 'bin/cli'), ...process.argv.slice(2)], {
+const args = process.argv.slice(2);
+const mcp = args.includes('--mcp');
+if (mcp) console.error('Expo MCP local capabilities enabled (EXPO_UNSTABLE_MCP_SERVER=1).');
+
+const result = spawnSync(process.execPath, [binOf('expo', 'bin/cli'), ...args.filter((a) => a !== '--mcp')], {
   stdio: 'inherit',
-  env: { ...process.env, ...cloudEnv },
+  env: { ...process.env, ...cloudEnv, ...(mcp ? { EXPO_UNSTABLE_MCP_SERVER: '1' } : {}) },
 });
 process.exit(result.status ?? 1);

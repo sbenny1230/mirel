@@ -34,11 +34,12 @@
     "@commitlint/config-conventional": "^21.2.4",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
-    "eas-cli": "^27.9.0",
+    "eas-cli": "^27.11.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
+    "expo-mcp": "~0.2.1",
     "husky": "^9.1.7",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.14",
@@ -63,7 +64,8 @@
     "test:coverage": "jest --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:deadcode && npm run test:coverage",
     "lint:deadcode": "knip",
-    "start:local": "expo start"
+    "start:local": "expo start",
+    "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp"
   },
   "jest": {
     "preset": "jest-expo",
