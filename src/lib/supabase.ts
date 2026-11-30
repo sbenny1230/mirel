@@ -6,7 +6,9 @@ const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabasePublishableKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 if (!supabaseUrl || !supabasePublishableKey) {
-  throw new Error('Missing Supabase config: copy .env.example to .env.local and fill it in.');
+  throw new Error(
+    'Missing Supabase config: run via npm start (loads EAS env vars) and check they are set with eas env:list.',
+  );
 }
 
 /**

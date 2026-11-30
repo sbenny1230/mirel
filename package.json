@@ -64,7 +64,6 @@
     "test:coverage": "jest --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:deadcode && npm run test:coverage",
     "lint:deadcode": "knip",
-    "start:local": "expo start",
     "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp"
   },
   "jest": {

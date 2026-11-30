@@ -45,6 +45,7 @@ if (mcp) console.error('Expo MCP local capabilities enabled (EXPO_UNSTABLE_MCP_S
 
 const result = spawnSync(process.execPath, [binOf('expo', 'bin/cli'), ...args.filter((a) => a !== '--mcp')], {
   stdio: 'inherit',
-  env: { ...process.env, ...cloudEnv, ...(mcp ? { EXPO_UNSTABLE_MCP_SERVER: '1' } : {}) },
+  // EXPO_NO_DOTENV: never read a stray .env file; EAS is the only source.
+  env: { ...process.env, ...cloudEnv, EXPO_NO_DOTENV: '1', ...(mcp ? { EXPO_UNSTABLE_MCP_SERVER: '1' } : {}) },
 });
 process.exit(result.status ?? 1);

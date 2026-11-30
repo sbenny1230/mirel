@@ -32,8 +32,8 @@ npm run check                # typecheck, lint, format, dead code, tests
 `npm start`/`web`/`ios`/`android` fetch environment variables from Expo
 (EAS) for the `development` environment and keep them in memory only. Extra
 args are forwarded (`npm start -- --clear`); use `EAS_ENV=preview npm start`
-for another environment. Without an Expo login, copy `.env.example` to
-`.env.local` and run `npm run start:local`.
+for another environment. There are no local `.env` files: Expo's automatic
+`.env` loading is turned off, and `.env*` is gitignored.
 
 Native modules (libsodium, SQLite) mean iOS and Android need a **development
 build**, not Expo Go: `npx expo run:android`, or
