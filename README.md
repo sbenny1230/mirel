@@ -59,6 +59,23 @@ supabase/          Database schema, row-level security, RPC functions
 docs/              Security model
 ```
 
+## Testing
+
+UI tests use [React Native Testing Library](https://oss.callstack.com/react-native-testing-library/)
+and find elements the way a screen reader does, by **role and accessible
+name**:
+
+```tsx
+await renderWithProviders(<HomeScreen />);
+expect(screen.getByRole('header', { name: 'Mirel' })).toBeOnTheScreen();
+```
+
+If a test can't find a control by role and name, the control usually isn't
+accessible, so fix the component rather than reaching for a `testID`. Every
+new screen or component ships with tests like this. Screen tests live in
+`src/__tests__/app/` (files in `src/app/` become routes). The full rules,
+including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
+
 ## Code quality
 
 `npm run check` runs everything CI runs (except Semgrep):
