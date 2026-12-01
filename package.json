@@ -32,6 +32,7 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
+    "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "eas-cli": "^27.11.0",
@@ -46,6 +47,7 @@
     "knip": "^6.45.1",
     "lint-staged": "^17.6.0",
     "prettier": "^3.10.1",
+    "test-renderer": "^1.3.1",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.72.2"
   },
@@ -69,7 +71,8 @@
   "jest": {
     "preset": "jest-expo",
     "moduleNameMapper": {
-      "^react-native-libsodium$": "<rootDir>/test/sodium-shim.ts"
+      "^react-native-libsodium$": "<rootDir>/test/sodium-shim.ts",
+      "\\.css$": "<rootDir>/test/style-mock.ts"
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
@@ -77,6 +80,8 @@
     ],
     "collectCoverageFrom": [
       "src/lib/{crypto,sync}/**/*.ts",
+      "src/app/**/*.{ts,tsx}",
+      "src/components/**/*.{ts,tsx}",
       "!src/lib/**/{index,types,sqlite-store,supabase-transport}.ts",
       "!src/lib/**/{testing,__tests__}/**"
     ],
@@ -86,7 +91,9 @@
         "branches": 80,
         "functions": 90,
         "lines": 95
-      }
+      },
+      "./src/app/": {},
+      "./src/components/": {}
     }
   },
   "private": true,
