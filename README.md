@@ -90,4 +90,12 @@ including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 | commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages          | commit-msg hook |
 | Semgrep                    | Static analysis: security, secrets, React/TS bug patterns                     | CI              |
 | expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                         | CI              |
+| CodeQL                     | Security and quality queries for JavaScript/TypeScript                        | CI, nightly     |
+| Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history)        | 03:00 UTC       |
 | Dependabot                 | Weekly grouped dependency updates                                             | GitHub          |
+
+The [nightly workflow](.github/workflows/nightly.yml) catches problems that
+appear without a code change. If any job (or that night's CodeQL run) fails, it
+opens a "Nightly checks failing" issue labelled `nightly`, or comments on the
+open one. The next green run comments and closes it. Run it any time from
+**Actions → Nightly → Run workflow**.

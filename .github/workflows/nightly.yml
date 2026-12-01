@@ -1,0 +1,129 @@
+name: Nightly
+
+# Catches problems that appear without a code change: newly disclosed
+# vulnerabilities, leaked secrets in old commits, dependency drift.
+# CodeQL runs on its own nightly schedule (codeql.yml); the report job
+# below includes its latest result.
+
+on:
+  schedule:
+    - cron: '0 3 * * *' # 03:00 UTC, after the 02:00 agent run and CodeQL
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  quality-gate:
+    name: Full quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci --ignore-scripts # no dependency needs its install scripts for the checks
+      - run: npm run check
+      - name: Expo dependency compatibility
+        # Exact version, no lifecycle scripts: npx would otherwise fetch the latest release.
+        run: npx --yes --ignore-scripts expo-doctor@1.21.9
+
+  npm-audit:
+    name: npm audit (including dev dependencies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: lts/*
+      # Reads package-lock.json only; no install needed.
+      - run: npm audit --audit-level=high
+
+  osv-scanner:
+    name: OSV-Scanner
+    permissions:
+      actions: read
+      contents: read
+      security-events: write # uploads results to Security > Code scanning
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
+    with:
+      scan-args: |-
+        --lockfile=./package-lock.json
+
+  gitleaks:
+    name: gitleaks (full history)
+    runs-on: ubuntu-latest
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # From gitleaks_8.30.1_checksums.txt on the GitHub release.
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # every commit, not just the tip
+          persist-credentials: false
+      # The MIT-licensed CLI rather than gitleaks-action, which is under a
+      # commercial EULA and calls a license server.
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        run: |
+          archive="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl --proto =https --tlsv1.2 -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${archive}"
+          echo "${GITLEAKS_SHA256}  ${archive}" | sha256sum --check
+          tar -xzf "${archive}" gitleaks
+      - name: Scan git history
+        run: '"$RUNNER_TEMP/gitleaks" git . --redact --verbose --no-banner'
+
+  report:
+    name: Open or close the nightly issue
+    needs: [quality-gate, npm-audit, osv-scanner, gitleaks]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read # to look up the latest CodeQL run
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NEEDS: ${{ toJSON(needs) }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: Nightly checks failing
+    steps:
+      - name: Report
+        run: |
+          set -euo pipefail
+
+          failed=$(jq -r 'to_entries[] | select(.value.result != "success") | "- `\(.key)`: \(.value.result)"' <<<"$NEEDS")
+
+          # CodeQL runs nightly in its own workflow; include its latest scheduled run from the last day.
+          codeql=$(gh api "repos/$GH_REPO/actions/workflows/codeql.yml/runs?event=schedule&branch=main&per_page=1" \
+            --jq '.workflow_runs[0] // empty | select(.created_at > (now - 86400 | todate)) | select(.conclusion == "failure") | .html_url')
+          if [ -n "$codeql" ]; then
+            failed=$(printf '%s\n- `codeql` (separate workflow): failure, %s' "$failed" "$codeql")
+          fi
+
+          gh label create nightly --color B60205 --description "Nightly checks" --force >/dev/null
+          existing=$(gh issue list --state open --label nightly --search "in:title \"$TITLE\"" --json number --jq '.[0].number // empty')
+
+          if [ -n "${failed//[[:space:]]/}" ]; then
+            body=$(printf 'These nightly jobs failed:\n\n%s\n\nRun: %s\n' "$failed" "$RUN_URL")
+            if [ -n "$existing" ]; then
+              gh issue comment "$existing" --body "Still failing on $(date -u +%F).
+
+          $body"
+            else
+              gh issue create --title "$TITLE" --label nightly --body "$body"
+            fi
+          elif [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "All nightly checks passed on $(date -u +%F): $RUN_URL. Closing."
+            gh issue close "$existing"
+          fi
