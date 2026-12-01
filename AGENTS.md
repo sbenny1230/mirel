@@ -39,3 +39,24 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Accessibility
+
+Every UI story must meet these rules. Reviewers will check them.
+
+- Target **WCAG 2.2 AA**.
+- Every interactive element has an accessible role (`accessibilityRole`) and label (`accessibilityLabel`, or visible text). Images and icons have a label, or are hidden from screen readers (`accessible={false}` / `importantForAccessibility="no"`) when purely decorative. Screen titles use `accessibilityRole="header"`.
+- Touch targets are at least **44×44pt**. Use `hitSlop` only when the visual size can't grow.
+- Respect dynamic type and font scaling: don't disable `allowFontScaling`, and don't put text in fixed-height containers that clip it.
+- Text and icons meet contrast (4.5:1 for body text, 3:1 for large text and icons) in **both light and dark themes**. Use colours from `src/constants/theme.ts`.
+- State is announced, not just shown: set `accessibilityState` (`disabled`, `selected`, `checked`, `expanded`, `busy`). Errors are announced (`accessibilityLiveRegion` / `AccessibilityInfo.announceForAccessibility`), not just coloured red.
+- **Every new screen or component ships with React Native Testing Library tests that query by role and name** (see Testing).
+
+## Testing
+
+- Jest with `jest-expo`. Run `npm test`, or `npm run test:coverage` for coverage.
+- UI tests use **React Native Testing Library** (`@testing-library/react-native`). Render with `renderWithProviders` from `test/render-with-providers.tsx`, so screens get the same providers as the app. `render` is async: `await` it.
+- Query the way a user (or screen reader) finds things: `getByRole('button', { name: 'Save' })`, then `getByLabelText` / `getByText`. **Don't use `testID`** unless nothing else works. A test that can't find a control by role and name usually means the control is inaccessible: fix the component, not the query.
+- Screen tests go in `src/__tests__/app/`, mirroring the route path. They can't live in `src/app/`, because every file there becomes a route. Component and library tests sit next to the code in a `__tests__/` folder.
+- Coverage: `src/lib/{crypto,sync}` has strict thresholds (don't lower them). UI code (`src/app`, `src/components`) reports coverage but has no threshold yet.
+- Mock Supabase and other network services in tests; tests never hit a real backend.
