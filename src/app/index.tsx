@@ -10,7 +10,9 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.content}>
-        <ThemedText type="title">Mirel</ThemedText>
+        <ThemedText type="title" accessibilityRole="header">
+          Mirel
+        </ThemedText>
         <ThemedText>Be intentional with the people you love.</ThemedText>
       </SafeAreaView>
     </ThemedView>
