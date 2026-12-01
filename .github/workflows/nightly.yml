@@ -32,7 +32,8 @@ jobs:
       - run: npm ci --ignore-scripts # no dependency needs its install scripts for the checks
       - run: npm run check
       - name: Expo dependency compatibility
-        run: npx expo-doctor
+        # Exact version, no lifecycle scripts: npx would otherwise fetch the latest release.
+        run: npx --yes --ignore-scripts expo-doctor@1.21.9
 
   npm-audit:
     name: npm audit (including dev dependencies)
