@@ -44,3 +44,6 @@ jobs:
           --config p/react
           --config p/secrets
           --config p/sql-injection
+          --config .semgrep/
+      - name: Test Mirel's custom rules
+        run: semgrep --test --metrics=off --config .semgrep/mirel-e2ee.yml .semgrep/tests/mirel-e2ee.ts
