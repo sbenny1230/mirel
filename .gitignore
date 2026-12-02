@@ -42,3 +42,7 @@ example
 /ios
 /android
 coverage/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
