@@ -50,6 +50,28 @@ records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──
 - Data at rest on the device is the same E2EE ciphertext (SQLite), decrypted
   only into memory while the vault is unlocked.
 
+## Security checks
+
+Custom Semgrep rules in [`.semgrep/mirel-e2ee.yml`](../.semgrep/mirel-e2ee.yml)
+turn the rules above into CI failures. They flag:
+
+- **Logging secrets:** passing anything named like a key, passphrase,
+  recovery code, secret or seed to `console.*` or a logger.
+- **Direct Supabase writes:** `insert` / `update` / `upsert` and `rpc` calls
+  outside the approved modules (`src/lib/sync/supabase-transport.ts`, and
+  vault and space-key persistence under `src/lib/vault/` and
+  `src/lib/spaces/`). Adding a file to that list needs a security review.
+- **Weak randomness:** `Math.random()` anywhere in `src/lib/`.
+- **Plaintext key storage:** key-like values written to `localStorage`,
+  `expo-secure-store`, AsyncStorage or SQLite without going through
+  `encryptBytes`, `encryptJson` or `sealSpaceKey`. This one is name-based, so
+  it is a warning, but CI still fails on it.
+- **Hardcoded crypto material:** string literals assigned to key-like names.
+
+Each rule has tests in `.semgrep/tests/` (run with
+`semgrep --test --config .semgrep/mirel-e2ee.yml .semgrep/tests/mirel-e2ee.ts`).
+A justified exception uses `// nosemgrep: <rule-id> -- <reason>` on the line.
+
 ## Known gaps (to fix before the features that depend on them ship)
 
 1. **Sender authentication for shared spaces.** Sealed boxes are anonymous.
