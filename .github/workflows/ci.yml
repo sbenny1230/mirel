@@ -44,3 +44,34 @@ jobs:
           --config p/react
           --config p/secrets
           --config p/sql-injection
+
+  sonarqube:
+    name: SonarQube Cloud
+    runs-on: ubuntu-latest
+    env:
+      # Empty until the owner adds the secret, and always empty on pull
+      # requests from forks, which don't get secrets. Every step below checks
+      # it, so the job passes quietly instead of failing.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Skip when SonarQube Cloud isn't set up
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN is not available, so SonarQube Cloud analysis is skipped."
+      - uses: actions/checkout@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0 # full history for blame data and new-code detection
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        if: env.SONAR_TOKEN != ''
+        with:
+          node-version: lts/*
+          cache: npm
+      - if: env.SONAR_TOKEN != ''
+        run: npm ci
+      - name: Tests with coverage (lcov)
+        if: env.SONAR_TOKEN != ''
+        run: npm run test:coverage
+      - name: SonarQube Cloud scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@v8
