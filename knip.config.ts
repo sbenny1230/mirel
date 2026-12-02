@@ -8,6 +8,10 @@ const config: KnipConfig = {
     'src/lib/sync/sqlite-store.ts',
     'test/**/*.ts',
   ],
+  ignore: [
+    // Semgrep rule fixtures: parsed by `semgrep --test`, never imported.
+    '.semgrep/tests/**',
+  ],
   ignoreDependencies: [
     // Needed for the next milestone (UUIDs, OAuth sign-in); remove once used.
     'expo-crypto',
