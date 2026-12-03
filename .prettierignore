@@ -6,3 +6,6 @@ coverage/
 ios/
 android/
 package-lock.json
+playwright-report/
+test-results/
+blob-report/

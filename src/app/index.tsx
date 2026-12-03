@@ -1,3 +1,4 @@
+import Head from 'expo-router/head';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +10,10 @@ import { Spacing } from '@/constants/theme';
 export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
+      {/* Browser tab title on web (WCAG 2.4.2 Page Titled). */}
+      <Head>
+        <title>Mirel</title>
+      </Head>
       <SafeAreaView style={styles.content}>
         <ThemedText type="title" accessibilityRole="header">
           Mirel
