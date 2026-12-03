@@ -68,7 +68,8 @@
     "test:coverage": "jest --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:deadcode && npm run test:coverage",
     "lint:deadcode": "knip",
-    "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp"
+    "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp",
+    "test:e2e": "playwright test"
   },
   "jest": {
     "preset": "jest-expo",
@@ -78,7 +79,8 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/testing/"
+      "/testing/",
+      "/e2e/"
     ],
     "collectCoverageFrom": [
       "src/lib/{crypto,sync}/**/*.ts",
