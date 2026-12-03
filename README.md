@@ -55,6 +55,7 @@ build**, not Expo Go: `npx expo run:android`, or
 src/app/           Expo Router screens
 src/lib/crypto/    E2EE primitives, vault (passphrase + recovery code), space keys
 src/lib/sync/      Offline-first sync engine, SQLite store, Supabase transport
+src/lib/model/     Typed people, notes, occasions and gifts on top of sync
 supabase/          Database schema, row-level security, RPC functions
 docs/              Security model
 ```
