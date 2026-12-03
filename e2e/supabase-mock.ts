@@ -32,10 +32,13 @@ function fulfilSupabase(route: Route) {
  */
 export async function mockNetwork(page: Page, baseURL: string) {
   const appOrigin = new URL(baseURL).origin;
+  const supabaseOrigin = new URL(E2E_SUPABASE_URL).origin;
   await page.route('**/*', (route) => {
-    const url = route.request().url();
-    if (url.startsWith(E2E_SUPABASE_URL)) return fulfilSupabase(route);
-    if (url.startsWith(appOrigin) || url.startsWith('data:') || url.startsWith('blob:')) {
+    // Compare parsed origins, not string prefixes: a prefix check would also
+    // match a host like supabase.e2e.invalid.example.com.
+    const url = new URL(route.request().url());
+    if (url.origin === supabaseOrigin) return fulfilSupabase(route);
+    if (url.origin === appOrigin || url.protocol === 'data:' || url.protocol === 'blob:') {
       return route.fallback();
     }
     return route.abort('blockedbyclient');
