@@ -51,6 +51,7 @@ Every UI story must meet these rules. Reviewers will check them.
 - Text and icons meet contrast (4.5:1 for body text, 3:1 for large text and icons) in **both light and dark themes**. Use colours from `src/constants/theme.ts`.
 - State is announced, not just shown: set `accessibilityState` (`disabled`, `selected`, `checked`, `expanded`, `busy`). Errors are announced (`accessibilityLiveRegion` / `AccessibilityInfo.announceForAccessibility`), not just coloured red.
 - **Every new screen or component ships with React Native Testing Library tests that query by role and name** (see Testing).
+- **Every new screen is added to `ROUTES` in `e2e/routes.ts`** (URL, header name, tab title), so the nightly Playwright run loads it and scans it with axe in light and dark mode. Give each screen a browser tab title with `<Head>` from `expo-router/head`. See `e2e/README.md`.
 
 ## Testing
 
@@ -60,3 +61,4 @@ Every UI story must meet these rules. Reviewers will check them.
 - Screen tests go in `src/__tests__/app/`, mirroring the route path. They can't live in `src/app/`, because every file there becomes a route. Component and library tests sit next to the code in a `__tests__/` folder.
 - Coverage: `src/lib/{crypto,sync}` has strict thresholds (don't lower them). UI code (`src/app`, `src/components`) reports coverage but has no threshold yet.
 - Mock Supabase and other network services in tests; tests never hit a real backend.
+- Web end-to-end tests (Playwright + axe) live in `e2e/` and run with `npm run test:e2e`. They run nightly, not in `npm run check`.

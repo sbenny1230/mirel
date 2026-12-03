@@ -76,6 +76,20 @@ new screen or component ships with tests like this. Screen tests live in
 `src/__tests__/app/` (files in `src/app/` become routes). The full rules,
 including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 
+### Web end-to-end and accessibility tests
+
+Playwright loads every route of the production web build and runs an axe
+WCAG 2.2 AA scan on it, in light and dark mode. Supabase is mocked, so no
+backend or secrets are needed:
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+These run nightly in CI rather than on every PR. Details, including how to add
+a new screen to the route list, are in [e2e/README.md](e2e/README.md).
+
 ## Code quality
 
 `npm run check` runs everything CI runs (except Semgrep):
