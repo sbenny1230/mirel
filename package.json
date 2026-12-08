@@ -78,7 +78,7 @@
       "/testing/"
     ],
     "collectCoverageFrom": [
-      "src/lib/{crypto,sync}/**/*.ts",
+      "src/lib/{crypto,sync,model}/**/*.ts",
       "src/app/**/*.{ts,tsx}",
       "src/components/**/*.{ts,tsx}",
       "!src/lib/**/{index,types,sqlite-store,supabase-transport}.ts",

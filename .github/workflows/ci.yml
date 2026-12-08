@@ -75,3 +75,44 @@ jobs:
       - name: SonarQube Cloud scan
         if: env.SONAR_TOKEN != ''
         uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+
+  database:
+    name: Database RLS tests (pgTAP)
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_CLI_VERSION: 3.2.0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0 # to diff against the base commit
+          persist-credentials: false
+      # Starting Supabase takes a few minutes, so only run when the database
+      # changes. Uses plain git rather than a third-party paths-filter action.
+      - name: Check for supabase/ changes
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] \
+            || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No usable base commit; running the tests."
+            echo "supabase=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- supabase/; then
+            echo "supabase/ unchanged; skipping."
+            echo "supabase=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "supabase=true" >> "$GITHUB_OUTPUT"
+          fi
+      # The pinned CLI binary, not npx, which can install packages on demand.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        if: steps.changes.outputs.supabase == 'true'
+        with:
+          version: ${{ env.SUPABASE_CLI_VERSION }}
+      - name: Start Supabase (database, auth, API only)
+        if: steps.changes.outputs.supabase == 'true'
+        run: >
+          supabase start
+          -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
+      - name: Run pgTAP tests
+        if: steps.changes.outputs.supabase == 'true'
+        run: supabase test db
