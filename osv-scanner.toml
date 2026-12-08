@@ -1,0 +1,35 @@
+# Accepted OSV findings, read by the nightly OSV-Scanner job.
+#
+# Every fixed glob/minimatch release is a new major version that jest,
+# test-exclude and @expo/fingerprint don't accept yet. All five advisories
+# need attacker-controlled glob patterns or root paths. Here only build and
+# test tooling uses these libraries, with patterns we write ourselves, and
+# none of it ships in the app bundle.
+#
+# Each entry expires. When one does, check whether jest or Expo have moved
+# to fixed versions before renewing it.
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+ignoreUntil = 2027-03-08
+reason = "glob: aborted walks keep reading directories. Nothing here passes an AbortSignal; dev/build tooling only."
+
+[[IgnoredVulns]]
+id = "GHSA-c6wh-w8c3-cv3g"
+ignoreUntil = 2027-03-08
+reason = "glob: absolute ignore patterns bypassed when cwd contains braces. Tooling-only, developer-controlled paths."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+ignoreUntil = 2027-03-08
+reason = "glob: ignore patterns lack brace-expansion limit (DoS). Patterns come from our own config, not users."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+ignoreUntil = 2027-03-08
+reason = "minimatch: escape() output can match non-literal strings. Not called on untrusted input; tooling only."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+ignoreUntil = 2027-03-08
+reason = "minimatch: pattern amplification DoS. Requires attacker-controlled patterns; tooling only."
