@@ -13,12 +13,12 @@ const cwd = input.cwd ?? process.cwd();
 const rel = path.relative(cwd, file);
 if (rel.startsWith('..') || rel.split(path.sep).includes('node_modules')) process.exit(0);
 
-// One quoted command string: Windows needs a shell to run npx, and passing an
-// args array with shell: true would split paths containing spaces.
-const r = spawnSync(`npx eslint --fix --no-warn-ignored "${rel}"`, {
+// Run the project's ESLint with node directly: no shell, so it works the same
+// on every OS and paths with spaces stay one argument.
+const eslintBin = path.join(cwd, 'node_modules', 'eslint', 'bin', 'eslint.js');
+const r = spawnSync(process.execPath, [eslintBin, '--fix', '--no-warn-ignored', rel], {
   cwd,
   encoding: 'utf8',
-  shell: true,
 });
 if (r.error) {
   process.stderr.write(`lint hook could not run eslint: ${r.error.message}\n`);
