@@ -116,15 +116,16 @@ jobs:
         run: >
           supabase start
           -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
-      - name: Run pgTAP tests
-        if: steps.changes.outputs.supabase == 'true'
-        run: supabase test db
       # plpgsql_check: type errors and unused or undefined variables in SQL functions.
       - name: Lint database functions
         if: steps.changes.outputs.supabase == 'true'
         run: supabase db lint --level warning --fail-on error
       # Supabase's security and performance advisors (splinter): tables without
       # RLS, mutable search_path in functions, unindexed foreign keys and more.
+      # Runs before the tests, which add their own helper functions.
       - name: Database advisors
         if: steps.changes.outputs.supabase == 'true'
         run: supabase db advisors --type all --level warn --fail-on warn
+      - name: Run pgTAP tests
+        if: steps.changes.outputs.supabase == 'true'
+        run: supabase test db
