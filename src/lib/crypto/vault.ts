@@ -158,12 +158,12 @@ export function formatRecoveryCode(bytes: Uint8Array): string {
     value = (value << 8) | byte;
     bits += 8;
     while (bits >= 5) {
-      out += CROCKFORD[(value >>> (bits - 5)) & 31];
+      out += CROCKFORD.charAt((value >>> (bits - 5)) & 31);
       bits -= 5;
     }
   }
-  if (bits > 0) out += CROCKFORD[(value << (5 - bits)) & 31];
-  return out.match(/.{1,4}/g)!.join('-');
+  if (bits > 0) out += CROCKFORD.charAt((value << (5 - bits)) & 31);
+  return (out.match(/.{1,4}/g) ?? []).join('-');
 }
 
 /** Lenient parse: ignores case, spaces and dashes; maps O→0 and I/L→1. */
@@ -210,7 +210,9 @@ function wrapWithPassphrase(
 }
 
 function deriveKey(sodium: Sodium, passphrase: string, kdf: KdfParams): Uint8Array {
-  if (kdf.alg !== 'argon2id13') throw new Error(`Unsupported KDF: ${kdf.alg}`);
+  // The bundle comes from the server, so check the algorithm despite its type.
+  const alg: string = kdf.alg;
+  if (alg !== 'argon2id13') throw new Error(`Unsupported KDF: ${alg}`);
   return sodium.crypto_pwhash(
     KEY_BYTES,
     utf8Encode(passphrase.normalize('NFKC')),

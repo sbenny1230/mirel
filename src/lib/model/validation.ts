@@ -101,9 +101,14 @@ function optionalDate(raw: Raw, field: string, label: string): string | undefine
   return value;
 }
 
+/** `T` with every property that may be undefined made optional instead. */
+type Compact<T> = { [K in keyof T as undefined extends T[K] ? never : K]: T[K] } & {
+  [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined>;
+};
+
 /** Copies only the defined properties, so optional fields stay absent. */
-function compact<T extends object>(value: T): T {
-  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+function compact<T extends object>(value: T): Compact<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Compact<T>;
 }
 
 export function validatePerson(raw: Raw): PersonInput {

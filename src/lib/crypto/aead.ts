@@ -50,8 +50,8 @@ export function encryptJson(sodium: Sodium, key: Uint8Array, value: unknown, con
   return encryptBytes(sodium, key, utf8Encode(JSON.stringify(value)), context);
 }
 
-export function decryptJson<T>(sodium: Sodium, key: Uint8Array, sealed: string, context: string): T {
-  return JSON.parse(utf8Decode(decryptBytes(sodium, key, sealed, context))) as T;
+export function decryptJson(sodium: Sodium, key: Uint8Array, sealed: string, context: string): unknown {
+  return JSON.parse(utf8Decode(decryptBytes(sodium, key, sealed, context)));
 }
 
 function assertKey(sodium: Sodium, key: Uint8Array): void {

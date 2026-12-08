@@ -40,7 +40,7 @@ async function device(name: string, opts: { withKey?: boolean; pageSize?: number
     deviceId: name,
     generateId: () => `${name}-${++idCounter}`,
     now: () => clock.t,
-    pullPageSize: opts.pageSize,
+    ...(opts.pageSize === undefined ? {} : { pullPageSize: opts.pageSize }),
   });
   await engine.init();
   return { engine, store, transport, keyring, clock };

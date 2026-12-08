@@ -46,16 +46,18 @@ export function openSpaceKey(
   keyVersion: number,
   vault: UnlockedVault,
 ): Uint8Array {
-  let payload: SealedSpaceKeyPayload;
+  // Untrusted until checked: anyone with our public key can seal a payload.
+  let payload: Partial<Record<keyof SealedSpaceKeyPayload, unknown>>;
   try {
     const opened = sodium.crypto_box_seal_open(fromBase64(sealed), vault.publicKey, vault.privateKey);
-    payload = JSON.parse(utf8Decode(opened)) as SealedSpaceKeyPayload;
+    payload = JSON.parse(utf8Decode(opened)) as typeof payload;
   } catch {
     throw new Error('Unable to open space key');
   }
   if (payload.t !== 'mirel/space-key/v1' || payload.spaceId !== spaceId || payload.keyVersion !== keyVersion) {
     throw new Error('Space key does not belong to this space');
   }
+  if (typeof payload.key !== 'string') throw new Error('Invalid space key');
   const key = fromBase64(payload.key);
   if (key.length !== KEY_BYTES) throw new Error('Invalid space key');
   return key;
