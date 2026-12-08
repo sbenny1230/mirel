@@ -23,6 +23,16 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Agent routing (Claude Code)
+
+Choose the subagent yourself; don't wait to be asked.
+
+- **Lint and format**: handled automatically by hooks in `.claude/settings.json`. ESLint (with Prettier) runs on each edited file, and `tsc --noEmit` runs before the turn ends. Don't run these by hand just to check.
+- **`checker`** (Haiku): delegate mechanical work such as fixing lint or type errors the hooks report, renames, import cleanup, and snapshot or fixture updates.
+- **`security-auditor`** (Opus): run before finishing any change that touches `src/lib/crypto`, `src/lib/sync`, auth, Supabase RLS, sharing, or secrets.
+- Both agents are user-level (`~/.claude/agents/`), so they're shared across projects. In this repo, treat `src/lib/crypto` and `src/lib/sync` as security-sensitive, and keep their E2EE and coverage rules.
+- Everything else (features, logic, design) stays in the main session.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
