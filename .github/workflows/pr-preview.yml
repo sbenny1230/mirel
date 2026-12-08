@@ -43,23 +43,27 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci --ignore-scripts
+      # eas-cli at an exact version from a SHA-pinned action, not an on-demand npx download.
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: 28.2.0
 
       - name: Export web build
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: npx eas-cli env:exec preview "npx expo export -p web" --non-interactive
+        run: eas env:exec preview "./node_modules/.bin/expo export -p web" --non-interactive
 
       - name: Deploy to EAS Hosting
         id: deploy
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx eas-cli deploy --environment preview --alias "$ALIAS" --json --non-interactive > deploy.json
+          eas deploy --environment preview --alias "$ALIAS" --json --non-interactive > deploy.json
           cat deploy.json
           echo "url=$(jq -r '(.aliases // [] | map(select(.name == env.ALIAS)) | .[0].url) // .url' deploy.json)" >> "$GITHUB_OUTPUT"
           echo "id=$(jq -r '.identifier' deploy.json)" >> "$GITHUB_OUTPUT"
@@ -126,13 +130,18 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.find.outputs.ids != ''
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         if: steps.find.outputs.ids != ''
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci --ignore-scripts
         if: steps.find.outputs.ids != ''
+      # eas-cli at an exact version from a SHA-pinned action, not an on-demand npx download.
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        if: steps.find.outputs.ids != ''
+        with:
+          eas-version: 28.2.0
 
       - name: Delete alias and deployments
         if: steps.find.outputs.ids != ''
@@ -140,9 +149,9 @@ jobs:
           IDS: ${{ steps.find.outputs.ids }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          npx eas-cli deploy:alias:delete "$ALIAS" --non-interactive || echo "Alias $ALIAS already gone"
+          eas deploy:alias:delete "$ALIAS" --non-interactive || echo "Alias $ALIAS already gone"
           for id in $IDS; do
-            npx eas-cli deploy:delete "$id" --non-interactive || echo "Deployment $id already gone"
+            eas deploy:delete "$id" --non-interactive || echo "Deployment $id already gone"
           done
 
       - name: Update PR comment
