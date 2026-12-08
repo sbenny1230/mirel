@@ -5,6 +5,10 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Wait a week before proposing a new release: compromised or broken
+    # versions are usually caught and pulled in that time.
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: build(deps)
     groups:
@@ -18,5 +22,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: ci

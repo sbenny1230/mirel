@@ -1,0 +1,55 @@
+# Flags nightly-routine PRs (branches starting with `sc-`) whose CI is red.
+#
+# When the CI workflow finishes on an `sc-` pull request:
+# - failure: add the `ci-failing` label to the PR
+# - success: remove the label
+# Cancelled or skipped runs (superseded by a newer push) change nothing.
+#
+# The nightly Shortcut routine looks for this label and fixes those PRs first,
+# so no model time is spent watching CI. This workflow never checks out or
+# runs PR code; it only reads the run result and edits labels.
+
+name: Label failing sc- PRs
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+  issues: write
+
+jobs:
+  label:
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      startsWith(github.event.workflow_run.head_branch, 'sc-') &&
+      contains(fromJSON('["success", "failure"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update ci-failing label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --json number,headRefOid \
+            --jq ".[] | select(.headRefOid == \"$HEAD_SHA\") | .number")
+          if [ -z "$pr" ]; then
+            echo "No open PR at $HEAD_SHA on $BRANCH (newer push or closed); nothing to do."
+            exit 0
+          fi
+
+          if [ "$CONCLUSION" = "failure" ]; then
+            gh label create ci-failing --color B60205 \
+              --description "CI is red; the nightly routine will try to fix it" 2>/dev/null || true
+            gh pr edit "$pr" --add-label ci-failing
+            echo "PR #$pr marked ci-failing: $RUN_URL"
+          else
+            gh pr edit "$pr" --remove-label ci-failing 2>/dev/null || true
+            echo "PR #$pr CI green; label cleared."
+          fi

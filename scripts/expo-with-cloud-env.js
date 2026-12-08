@@ -11,16 +11,38 @@
  *
  * Both CLIs are invoked with node directly (no shell), so behaviour is the
  * same on Windows, macOS and Linux. Values are only held in memory.
+ *
+ * EAS CLI is not a project dependency (expo-doctor advises against it), so it
+ * runs through `npm exec` at a pinned version. npm sets npm_execpath for every
+ * `npm run` script, which is how this file is meant to be started.
  */
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 
+const EAS_CLI = 'eas-cli@28.2.0';
 const environment = process.env.EAS_ENV ?? 'development';
 const binOf = (pkg, rel) => path.join(path.dirname(require.resolve(`${pkg}/package.json`)), rel);
 
+const npmCli = process.env.npm_execpath;
+if (!npmCli) {
+  console.error('Run this through npm, e.g. `npm start`, so EAS CLI can be resolved.');
+  process.exit(1);
+}
+
 const list = spawnSync(
   process.execPath,
-  [binOf('eas-cli', 'bin/run'), 'env:list', '--environment', environment, '--include-sensitive'],
+  [
+    npmCli,
+    'exec',
+    '--yes',
+    `--package=${EAS_CLI}`,
+    '--',
+    'eas',
+    'env:list',
+    '--environment',
+    environment,
+    '--include-sensitive',
+  ],
   { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'] },
 );
 if (list.status !== 0) {
