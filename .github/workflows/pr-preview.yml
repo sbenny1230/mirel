@@ -23,9 +23,7 @@ concurrency:
   group: pr-preview-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
-permissions:
-  contents: read
-  pull-requests: write
+permissions: {}
 
 env:
   EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -41,13 +39,16 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: lts/*
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
 
       - name: Export web build
         run: npx eas-cli env:exec preview "npx expo export -p web" --non-interactive
@@ -103,6 +104,9 @@ jobs:
         (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
       )
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
       - name: Find preview deployments
         id: find
@@ -124,7 +128,7 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
         if: steps.find.outputs.ids != ''
 
       - name: Delete alias and deployments
