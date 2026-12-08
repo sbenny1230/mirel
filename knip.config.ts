@@ -7,6 +7,8 @@ const config: KnipConfig = {
     'src/lib/supabase.ts',
     'src/lib/sync/sqlite-store.ts',
     'test/**/*.ts',
+    // Claude Code hooks, run by .claude/settings.json rather than imported.
+    '.claude/hooks/*.mjs',
   ],
   ignoreDependencies: [
     // Needed for the next milestone (UUIDs); remove once used.
