@@ -20,7 +20,14 @@ module.exports = defineConfig([
     // config, so @eslint/compat adapts its rules.
     files: ['**/*.jsx', '**/*.tsx'],
     plugins: { 'react-native-a11y': fixupPluginRules(reactNativeA11y) },
-    rules: reactNativeA11y.configs.all.rules,
+    rules: {
+      ...reactNativeA11y.configs.all.rules,
+      // Requires a hint on every element with a label. Hints are optional in
+      // WCAG and Apple/Android guidance, and screen readers read them after
+      // every label, so forcing them adds noise. Add hints where an action's
+      // result isn't obvious from its label.
+      'react-native-a11y/has-accessibility-hint': 'off',
+    },
   },
   {
     // .semgrep/tests holds deliberately insecure fixtures for Semgrep's own tests.
