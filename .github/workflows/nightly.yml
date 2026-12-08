@@ -87,20 +87,21 @@ jobs:
     name: Database RLS tests (pgTAP)
     runs-on: ubuntu-latest
     env:
-      SUPABASE_CLI_VERSION: 3.2.0 # exact version; npx would otherwise fetch the latest release
+      SUPABASE_CLI_VERSION: 3.2.0
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
           persist-credentials: false
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+      # The pinned CLI binary, not npx, which can install packages on demand.
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
-          node-version: lts/*
+          version: ${{ env.SUPABASE_CLI_VERSION }}
       - name: Start Supabase (database, auth, API only)
         run: >
-          npx --yes supabase@"$SUPABASE_CLI_VERSION" start
+          supabase start
           -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
       - name: Run pgTAP tests
-        run: npx --yes supabase@"$SUPABASE_CLI_VERSION" test db
+        run: supabase test db
 
   report:
     name: Open or close the nightly issue
