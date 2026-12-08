@@ -18,6 +18,22 @@ updates:
       # Expo SDK upgrades are done deliberately with `npx expo install --fix`.
       - dependency-name: '*'
         update-types: [version-update:semver-major]
+      # The Expo SDK pins these to exact versions; expo-doctor fails CI if
+      # they drift. Upgrade them with `npx expo install --fix` instead.
+      - dependency-name: 'expo'
+      - dependency-name: 'expo-*'
+      - dependency-name: '@expo/*'
+      - dependency-name: 'jest-expo'
+      - dependency-name: 'eslint-config-expo'
+      - dependency-name: 'react'
+      - dependency-name: 'react-dom'
+      - dependency-name: 'react-native'
+      - dependency-name: 'react-native-gesture-handler'
+      - dependency-name: 'react-native-reanimated'
+      - dependency-name: 'react-native-safe-area-context'
+      - dependency-name: 'react-native-screens'
+      - dependency-name: 'react-native-web'
+      - dependency-name: 'react-native-worklets'
   - package-ecosystem: github-actions
     directory: /
     schedule:
