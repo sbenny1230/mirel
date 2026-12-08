@@ -235,7 +235,8 @@ export class SyncEngine {
           for (const remote of page) {
             if (await this.absorbRemote(remote, result)) result.pulled++;
           }
-          cursor = page[page.length - 1]!.seq;
+          const last = page.at(-1);
+          if (last) cursor = last.seq;
           await this.opts.store.putMany([], { spaceId, seq: cursor });
         });
         if (page.length < limit) break;
@@ -356,12 +357,12 @@ export class SyncEngine {
     const key = this.opts.keyring.key(record.spaceId, record.keyVersion);
     if (!key) return null;
     try {
-      return decryptJson<RecordPayload>(
+      return decryptJson(
         this.opts.sodium,
         key,
         record.ciphertext,
         recordContext(record.spaceId, record.id, record.keyVersion),
-      );
+      ) as RecordPayload;
     } catch {
       return null;
     }

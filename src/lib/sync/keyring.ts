@@ -21,7 +21,8 @@ export class MemoryKeyRing implements KeyRing {
     const versions = this.keys.get(spaceId);
     if (!versions || versions.size === 0) return undefined;
     const version = Math.max(...versions.keys());
-    return { key: versions.get(version)!, version };
+    const key = versions.get(version);
+    return key && { key, version };
   }
 
   key(spaceId: string, version: number): Uint8Array | undefined {

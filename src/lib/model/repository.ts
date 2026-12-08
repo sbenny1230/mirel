@@ -148,7 +148,7 @@ export class ModelRepository {
 
   private get<T extends { id: string }>(spec: KindSpec<T>, id: string): T | null {
     const entity = this.engine.get(id);
-    return entity && entity.spaceId === this.spaceId ? spec.parse(entity) : null;
+    return entity?.spaceId === this.spaceId ? spec.parse(entity) : null;
   }
 
   private list<T extends { id: string }>(spec: KindSpec<T>): T[] {
