@@ -142,6 +142,8 @@ const settings = {
   // ok: mirel-no-hardcoded-crypto-material
   queryKey: 'people',
 };
+// ok: mirel-no-hardcoded-crypto-material
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_placeholder';
 
 export { logging, writes, randomness, storage, MASTER_KEY, testPassphrase, config, Fixture, assign };
-export { STORAGE_KEY, draftPassphrase, masterKeyLabel, settings };
+export { STORAGE_KEY, draftPassphrase, masterKeyLabel, settings, SUPABASE_PUBLISHABLE_KEY };
