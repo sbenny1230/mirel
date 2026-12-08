@@ -31,6 +31,22 @@ jobs:
       - name: Dependency vulnerabilities (high and above)
         run: npm audit --audit-level=high --omit=dev
 
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # posts a summary comment when dependencies change
+    steps:
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          # Blocks PRs that add a dependency with a known high or critical
+          # vulnerability, or a strong-copyleft licence that would bind the app.
+          fail-on-severity: high
+          deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+          comment-summary-in-pr: on-failure
+
   semgrep:
     name: Static analysis (Semgrep)
     runs-on: ubuntu-latest
