@@ -3,20 +3,20 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
-    "@expo/ui": "~58.0.28",
+    "@expo/ui": "~58.1.0",
     "@supabase/supabase-js": "^2.119.0",
-    "expo": "~58.0.25",
+    "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
-    "expo-crypto": "~58.0.8",
+    "expo-crypto": "~58.0.9",
     "expo-font": "~58.0.12",
     "expo-linking": "~58.0.17",
-    "expo-router": "~58.0.31",
+    "expo-router": "~58.0.34",
     "expo-secure-store": "~58.0.3",
-    "expo-splash-screen": "~58.0.14",
-    "expo-sqlite": "~58.0.17",
+    "expo-splash-screen": "~58.0.15",
+    "expo-sqlite": "~58.0.18",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
-    "expo-web-browser": "~58.0.8",
+    "expo-web-browser": "~58.1.0",
     "libsodium-wrappers-sumo": "^0.8.4",
     "react": "19.3.0",
     "react-dom": "19.3.0",
@@ -37,12 +37,11 @@
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
-    "eas-cli": "^27.11.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.7",
-    "expo-mcp": "~0.2.1",
+    "expo-mcp": "~0.3.1",
     "husky": "^9.1.7",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.14",
@@ -102,6 +101,11 @@
   },
   "private": true,
   "expo": {
+    "install": {
+      "exclude": [
+        "expo-mcp"
+      ]
+    },
     "doctor": {
       "reactNativeDirectoryCheck": {
         "exclude": [
