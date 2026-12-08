@@ -72,7 +72,10 @@ export function toBase64(bytes: Uint8Array): string {
 }
 
 export function fromBase64(text: string): Uint8Array {
-  const clean = text.replace(/=+$/, '');
+  // Strip trailing padding with a loop rather than /=+$/, which backtracks.
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '=') end--;
+  const clean = text.slice(0, end);
   if (clean.length % 4 === 1) throw new Error('Invalid base64');
   const out = new Uint8Array(Math.floor((clean.length * 3) / 4));
   let o = 0;

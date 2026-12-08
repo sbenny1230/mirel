@@ -6,7 +6,10 @@ export class MemoryKeyRing implements KeyRing {
 
   add(spaceId: string, version: number, key: Uint8Array): void {
     let versions = this.keys.get(spaceId);
-    if (!versions) this.keys.set(spaceId, (versions = new Map()));
+    if (!versions) {
+      versions = new Map();
+      this.keys.set(spaceId, versions);
+    }
     versions.set(version, key);
   }
 

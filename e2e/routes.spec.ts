@@ -18,7 +18,8 @@ function routeFiles(dir: string, prefix = ''): string[] {
 test('every screen in src/app/ is in the e2e route list', () => {
   // testDir is e2e/, so the app directory is ../src/app.
   const appDir = path.join(test.info().config.rootDir, '..', 'src', 'app');
-  expect(ROUTES.map((route) => route.file).sort()).toEqual(routeFiles(appDir).sort());
+  const byName = (a: string, b: string) => a.localeCompare(b);
+  expect(ROUTES.map((route) => route.file).sort(byName)).toEqual(routeFiles(appDir).sort(byName));
 });
 
 test('the app loads with no console errors', async ({ page, consoleErrors }) => {

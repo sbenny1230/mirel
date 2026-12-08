@@ -10,7 +10,7 @@ const testMetrics: Metrics = {
   insets: { top: 47, left: 0, right: 0, bottom: 34 },
 };
 
-function Providers({ children }: { children: ReactNode }) {
+function Providers({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <SafeAreaProvider initialMetrics={testMetrics}>
       <ThemeProvider value={DefaultTheme}>{children}</ThemeProvider>

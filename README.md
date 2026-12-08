@@ -119,21 +119,23 @@ a new screen to the route list, are in [e2e/README.md](e2e/README.md).
 
 `npm run check` runs everything CI runs (except Semgrep):
 
-| Tool                       | What it enforces                                                              | When            |
-| -------------------------- | ----------------------------------------------------------------------------- | --------------- |
-| TypeScript (strict)        | Types, including `noUncheckedIndexedAccess`                                   | pre-commit, CI  |
-| ESLint + typescript-eslint | Type-aware rules: no floating promises, exhaustive switches, no `any`         | pre-commit, CI  |
-| Prettier                   | Formatting                                                                    | pre-commit, CI  |
-| Jest + coverage thresholds | Crypto and sync behaviour; coverage can't drop below 90% stmts / 80% branches | pre-push, CI    |
-| knip                       | Unused files, exports and dependencies                                        | CI              |
-| commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages          | commit-msg hook |
-| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns, Mirel E2EE rules   | CI              |
-| expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                         | CI              |
-| SonarQube Cloud            | Duplication, complexity, security hotspots, coverage trends; PR quality gate  | CI              |
-| pgTAP                      | Supabase row-level security and RPC permissions, per user and signed out      | CI, nightly     |
-| CodeQL                     | Security and quality queries for JavaScript/TypeScript                        | CI, nightly     |
-| Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP | 03:00 UTC       |
-| Dependabot                 | Weekly grouped dependency updates                                             | GitHub          |
+| Tool                       | What it enforces                                                                 | When            |
+| -------------------------- | -------------------------------------------------------------------------------- | --------------- |
+| TypeScript (strict)        | Types, including `noUncheckedIndexedAccess`                                      | pre-commit, CI  |
+| ESLint + typescript-eslint | Type-aware rules: no floating promises, exhaustive switches, no `any`            | pre-commit, CI  |
+| react-native-a11y          | Valid accessibility roles, states, values and live regions; no nested touchables | pre-commit, CI  |
+| sonarjs                    | Bug patterns, cognitive complexity, duplicated branches, code smells             | pre-commit, CI  |
+| Prettier                   | Formatting                                                                       | pre-commit, CI  |
+| Jest + coverage thresholds | Crypto and sync behaviour; coverage can't drop below 90% stmts / 80% branches    | pre-push, CI    |
+| knip                       | Unused files, exports and dependencies                                           | CI              |
+| commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages             | commit-msg hook |
+| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns, Mirel E2EE rules      | CI              |
+| expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                            | CI              |
+| SonarQube Cloud            | Duplication, complexity, security hotspots, coverage trends; PR quality gate     | CI              |
+| pgTAP                      | Supabase row-level security and RPC permissions, per user and signed out         | CI, nightly     |
+| CodeQL                     | Security and quality queries for JavaScript/TypeScript                           | CI, nightly     |
+| Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP    | 03:00 UTC       |
+| Dependabot                 | Weekly grouped dependency updates                                                | GitHub          |
 
 The [nightly workflow](.github/workflows/nightly.yml) catches problems that
 appear without a code change. If any job (or that night's CodeQL run) fails, it

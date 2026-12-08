@@ -186,36 +186,42 @@ export class SyncEngine {
       if (dirty.length === 0) return;
       let conflicts = 0;
       for (let i = 0; i < dirty.length; i += batchSize) {
-        const batch = dirty.slice(i, i + batchSize);
-        const changes: PushChange[] = batch.map((r) => ({
-          id: r.id,
-          spaceId: r.spaceId,
-          keyVersion: r.keyVersion,
-          ciphertext: r.deleted ? null : r.ciphertext,
-          deleted: r.deleted,
-          baseSeq: r.baseSeq,
-        }));
-        const sent = new Map(batch.map((r) => [r.id, r]));
-        const results = await this.opts.transport.push(changes);
-        for (const res of results) {
-          const snapshot = sent.get(res.id);
-          if (!snapshot) continue;
-          if (res.status === 'ok') {
-            result.pushed++;
-            await this.serialize(async () => {
-              const latest = await this.opts.store.get(res.id);
-              if (!latest) return;
-              const unchanged = latest.localVersion === snapshot.localVersion;
-              await this.opts.store.put({ ...latest, baseSeq: res.seq, dirty: unchanged ? false : latest.dirty });
-            });
-          } else {
-            conflicts++;
-            await this.serialize(() => this.absorbRemote(res.current, result));
-          }
-        }
+        conflicts += await this.pushBatch(dirty.slice(i, i + batchSize), result);
       }
       if (conflicts === 0) return;
     }
+  }
+
+  /** Push one batch of dirty records. Returns how many came back as conflicts. */
+  private async pushBatch(batch: LocalRecord[], result: SyncResult): Promise<number> {
+    const changes: PushChange[] = batch.map((r) => ({
+      id: r.id,
+      spaceId: r.spaceId,
+      keyVersion: r.keyVersion,
+      ciphertext: r.deleted ? null : r.ciphertext,
+      deleted: r.deleted,
+      baseSeq: r.baseSeq,
+    }));
+    const sent = new Map(batch.map((r) => [r.id, r]));
+    const results = await this.opts.transport.push(changes);
+    let conflicts = 0;
+    for (const res of results) {
+      const snapshot = sent.get(res.id);
+      if (!snapshot) continue;
+      if (res.status === 'ok') {
+        result.pushed++;
+        await this.serialize(async () => {
+          const latest = await this.opts.store.get(res.id);
+          if (!latest) return;
+          const unchanged = latest.localVersion === snapshot.localVersion;
+          await this.opts.store.put({ ...latest, baseSeq: res.seq, dirty: unchanged ? false : latest.dirty });
+        });
+      } else {
+        conflicts++;
+        await this.serialize(() => this.absorbRemote(res.current, result));
+      }
+    }
+    return conflicts;
   }
 
   private async pull(result: SyncResult): Promise<void> {

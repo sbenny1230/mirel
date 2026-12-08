@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
 const file = input.tool_input?.file_path;
-if (!file || !/\.(c|m)?(j|t)sx?$/.test(file)) process.exit(0);
+if (!file || !/\.[cm]?[jt]sx?$/.test(file)) process.exit(0);
 
 const cwd = input.cwd ?? process.cwd();
 const rel = path.relative(cwd, file);
