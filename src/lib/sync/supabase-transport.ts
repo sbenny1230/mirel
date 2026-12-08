@@ -23,7 +23,7 @@ export class SupabaseTransport implements SyncTransport {
       .gt('seq', afterSeq)
       .order('seq', { ascending: true })
       .limit(limit)
-      .returns<RecordRow[]>();
+      .overrideTypes<RecordRow[], { merge: false }>();
     if (error) throw error;
     return (data ?? []).map((r) => ({
       id: r.id,

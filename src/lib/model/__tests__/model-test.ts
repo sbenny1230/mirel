@@ -348,9 +348,10 @@ describe('ModelRepository', () => {
     const alexDay = await repo.createOccasion({ personId: alex, type: 'birthday', month: 1, day: 1 });
     const samGift = await repo.createGift({ personId: sam, title: 'Mug' });
 
-    const ids = (items: { id: string }[]) => items.map((item) => item.id).sort();
-    expect(ids(repo.listPeople())).toEqual([alex, sam].sort());
-    expect(ids(repo.listNotes())).toEqual([alexNote, samNote].sort());
+    const sorted = (values: string[]) => values.toSorted((a, b) => a.localeCompare(b));
+    const ids = (items: { id: string }[]) => sorted(items.map((item) => item.id));
+    expect(ids(repo.listPeople())).toEqual(sorted([alex, sam]));
+    expect(ids(repo.listNotes())).toEqual(sorted([alexNote, samNote]));
     expect(ids(repo.notesFor(alex))).toEqual([alexNote]);
     expect(ids(repo.occasionsFor(alex))).toEqual([alexDay]);
     expect(repo.occasionsFor(sam)).toEqual([]);
