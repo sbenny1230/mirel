@@ -1,0 +1,44 @@
+# Auto-merges Dependabot minor and patch updates once CI passes.
+#
+# For each Dependabot PR this turns on GitHub auto-merge (squash). GitHub
+# then merges it only after every required status check on `main` is green,
+# so CI (typecheck, lint, tests, expo-doctor, npm audit, Semgrep) is the
+# review. Major updates, including major security updates, are left open for
+# a human, because they can need code or Expo SDK changes.
+#
+# Needs these repository settings:
+# - "Allow auto-merge" turned on
+# - branch protection on `main` that requires the CI checks; without it,
+#   auto-merge would merge at once instead of waiting for CI
+
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read update metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ github.token }}
+
+      - name: Enable auto-merge for minor and patch updates
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Leave major updates for review
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        run: echo "Major update; not auto-merging."
