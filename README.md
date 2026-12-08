@@ -109,7 +109,7 @@ including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 | Jest + coverage thresholds | Crypto and sync behaviour; coverage can't drop below 90% stmts / 80% branches | pre-push, CI    |
 | knip                       | Unused files, exports and dependencies                                        | CI              |
 | commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages          | commit-msg hook |
-| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns                     | CI              |
+| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns, Mirel E2EE rules   | CI              |
 | expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                         | CI              |
 | pgTAP                      | Supabase row-level security and RPC permissions, per user and signed out      | CI, nightly     |
 | CodeQL                     | Security and quality queries for JavaScript/TypeScript                        | CI, nightly     |

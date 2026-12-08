@@ -10,6 +10,10 @@ const config: KnipConfig = {
     // Claude Code hooks, run by .claude/settings.json rather than imported.
     '.claude/hooks/*.mjs',
   ],
+  ignore: [
+    // Semgrep rule fixtures: parsed by `semgrep --test`, never imported.
+    '.semgrep/tests/**',
+  ],
   ignoreDependencies: [
     // Needed for the next milestone (UUIDs); remove once used.
     'expo-crypto',

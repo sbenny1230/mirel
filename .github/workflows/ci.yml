@@ -36,6 +36,8 @@ jobs:
       image: semgrep/semgrep
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Test Mirel's custom rules
+        run: semgrep --test --metrics=off --config .semgrep/mirel-e2ee.yml .semgrep/tests/mirel-e2ee.ts
       - name: Scan
         run: >
           semgrep scan --error --metrics=off
@@ -44,6 +46,7 @@ jobs:
           --config p/react
           --config p/secrets
           --config p/sql-injection
+          --config .semgrep/
 
   database:
     name: Database RLS tests (pgTAP)
