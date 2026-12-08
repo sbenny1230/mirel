@@ -132,6 +132,10 @@ jobs:
           -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
       - name: Run pgTAP tests
         run: supabase test db
+      - name: Lint database functions
+        run: supabase db lint --level warning --fail-on error
+      - name: Database advisors
+        run: supabase db advisors --type all --level warn --fail-on warn
 
   report:
     name: Open or close the nightly issue
