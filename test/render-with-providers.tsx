@@ -1,4 +1,4 @@
-import { render, type RenderOptions } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { DefaultTheme, ThemeProvider } from 'expo-router';
 import { type ReactElement, type ReactNode } from 'react';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
@@ -23,6 +23,6 @@ function Providers({ children }: Readonly<{ children: ReactNode }>) {
  * gives it (safe area, navigation theme). Add new app-wide providers here so
  * every UI test picks them up.
  */
-export function renderWithProviders(ui: ReactElement, options?: Omit<RenderOptions, 'wrapper'>) {
-  return render(ui, { ...options, wrapper: Providers });
+export function renderWithProviders(ui: ReactElement) {
+  return render(ui, { wrapper: Providers });
 }
