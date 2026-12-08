@@ -26,7 +26,6 @@ concurrency:
 permissions: {}
 
 env:
-  EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
   ALIAS: pr-${{ github.event.pull_request.number }}
   MARKER: '<!-- pr-preview -->'
 
@@ -43,18 +42,22 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: lts/*
           cache: npm
       - run: npm ci --ignore-scripts
 
       - name: Export web build
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: npx eas-cli env:exec preview "npx expo export -p web" --non-interactive
 
       - name: Deploy to EAS Hosting
         id: deploy
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           npx eas-cli deploy --environment preview --alias "$ALIAS" --json --non-interactive > deploy.json
           cat deploy.json
@@ -62,7 +65,7 @@ jobs:
           echo "id=$(jq -r '.identifier' deploy.json)" >> "$GITHUB_OUTPUT"
 
       - name: Post link on the PR
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           URL: ${{ steps.deploy.outputs.url }}
           DEPLOYMENT_ID: ${{ steps.deploy.outputs.id }}
@@ -110,7 +113,7 @@ jobs:
     steps:
       - name: Find preview deployments
         id: find
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const comments = await github.paginate(github.rest.issues.listComments, {
@@ -121,9 +124,9 @@ jobs:
             core.setOutput('comment_id', existing?.id ?? '');
             core.setOutput('ids', ids);
 
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         if: steps.find.outputs.ids != ''
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         if: steps.find.outputs.ids != ''
         with:
           node-version: lts/*
@@ -135,6 +138,7 @@ jobs:
         if: steps.find.outputs.ids != ''
         env:
           IDS: ${{ steps.find.outputs.ids }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
           npx eas-cli deploy:alias:delete "$ALIAS" --non-interactive || echo "Alias $ALIAS already gone"
           for id in $IDS; do
@@ -143,7 +147,7 @@ jobs:
 
       - name: Update PR comment
         if: steps.find.outputs.comment_id != ''
-        uses: actions/github-script@v8
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           COMMENT_ID: ${{ steps.find.outputs.comment_id }}
         with:
