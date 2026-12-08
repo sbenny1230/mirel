@@ -1,0 +1,158 @@
+# Web preview for every pull request, so changes can be tried in a browser
+# without building or installing the app.
+#
+# - On each push to a PR: export the web build (with the EAS "preview"
+#   environment variables), deploy it to EAS Hosting under the alias pr-<number>,
+#   and post or update one comment on the PR with the link.
+# - When the PR is approved or closed: delete the alias and every deployment
+#   made for the PR, and update the comment to say so. A push after approval
+#   creates a fresh preview, which is removed when the PR closes.
+#
+# Needs the repository secret EXPO_TOKEN (an Expo access token for the
+# mirel-app account). Skipped for Dependabot and fork PRs, which cannot read it.
+
+name: PR preview
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  pull_request_review:
+    types: [submitted]
+
+concurrency:
+  group: pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  pull-requests: write
+
+env:
+  EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+  ALIAS: pr-${{ github.event.pull_request.number }}
+  MARKER: '<!-- pr-preview -->'
+
+jobs:
+  deploy:
+    name: Deploy web preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+
+      - name: Export web build
+        run: npx eas-cli env:exec preview "npx expo export -p web" --non-interactive
+
+      - name: Deploy to EAS Hosting
+        id: deploy
+        run: |
+          npx eas-cli deploy --environment preview --alias "$ALIAS" --json --non-interactive > deploy.json
+          cat deploy.json
+          echo "url=$(jq -r '(.aliases // [] | map(select(.name == env.ALIAS)) | .[0].url) // .url' deploy.json)" >> "$GITHUB_OUTPUT"
+          echo "id=$(jq -r '.identifier' deploy.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Post link on the PR
+        uses: actions/github-script@v8
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          DEPLOYMENT_ID: ${{ steps.deploy.outputs.id }}
+        with:
+          script: |
+            const { MARKER, URL, DEPLOYMENT_ID } = process.env;
+            const issue_number = context.payload.pull_request.number;
+            const sha = context.payload.pull_request.head.sha.slice(0, 7);
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number,
+            });
+            const existing = comments.find((c) => c.body?.includes(MARKER));
+            // Every deployment ID made for this PR, so cleanup can delete them all.
+            const ids = new Set(existing?.body.match(/<!-- deployments: (.*?) -->/)?.[1].split(' ').filter(Boolean));
+            ids.add(DEPLOYMENT_ID);
+            const body = [
+              MARKER,
+              `<!-- deployments: ${[...ids].join(' ')} -->`,
+              '### 🔍 Web preview',
+              '',
+              `**[Open preview](${URL})** · built from \`${sha}\``,
+              '',
+              'Updates on every push. Removed when the PR is approved or closed.',
+              'This is the web build, so native-only features (iOS/Android) may differ.',
+            ].join('\n');
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }
+
+  cleanup:
+    name: Remove web preview
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      (
+        (github.event_name == 'pull_request' && github.event.action == 'closed') ||
+        (github.event_name == 'pull_request_review' && github.event.review.state == 'approved')
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Find preview deployments
+        id: find
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: context.payload.pull_request.number,
+            });
+            const existing = comments.find((c) => c.body?.includes(process.env.MARKER));
+            const ids = existing?.body.match(/<!-- deployments: (.*?) -->/)?.[1] ?? '';
+            core.setOutput('comment_id', existing?.id ?? '');
+            core.setOutput('ids', ids);
+
+      - uses: actions/checkout@v5
+        if: steps.find.outputs.ids != ''
+      - uses: actions/setup-node@v5
+        if: steps.find.outputs.ids != ''
+        with:
+          node-version: lts/*
+          cache: npm
+      - run: npm ci
+        if: steps.find.outputs.ids != ''
+
+      - name: Delete alias and deployments
+        if: steps.find.outputs.ids != ''
+        env:
+          IDS: ${{ steps.find.outputs.ids }}
+        run: |
+          npx eas-cli deploy:alias:delete "$ALIAS" --non-interactive || echo "Alias $ALIAS already gone"
+          for id in $IDS; do
+            npx eas-cli deploy:delete "$id" --non-interactive || echo "Deployment $id already gone"
+          done
+
+      - name: Update PR comment
+        if: steps.find.outputs.comment_id != ''
+        uses: actions/github-script@v8
+        env:
+          COMMENT_ID: ${{ steps.find.outputs.comment_id }}
+        with:
+          script: |
+            const reason = context.eventName === 'pull_request_review' ? 'approved' : 'closed';
+            await github.rest.issues.updateComment({
+              ...context.repo,
+              comment_id: Number(process.env.COMMENT_ID),
+              body: [
+                process.env.MARKER,
+                '### 🔍 Web preview',
+                '',
+                `Preview removed because the PR was ${reason}.` +
+                  (reason === 'approved' ? ' Push a new commit to get a fresh one.' : ''),
+              ].join('\n'),
+            });
