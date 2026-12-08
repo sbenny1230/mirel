@@ -5,6 +5,7 @@
  *   npm start -- --clear
  *   npm run web -- --port 8082
  * Environment defaults to development; override with EAS_ENV=preview.
+ * APP_VARIANT defaults to development (see app.config.ts).
  *
  * `--mcp` (consumed here, not passed to expo) enables the Expo MCP server's
  * local tools (screenshots, logs, route sitemap) for AI assistants.
@@ -68,6 +69,13 @@ if (mcp) console.error('Expo MCP local capabilities enabled (EXPO_UNSTABLE_MCP_S
 const result = spawnSync(process.execPath, [binOf('expo', 'bin/cli'), ...args.filter((a) => a !== '--mcp')], {
   stdio: 'inherit',
   // EXPO_NO_DOTENV: never read a stray .env file; EAS is the only source.
-  env: { ...process.env, ...cloudEnv, EXPO_NO_DOTENV: '1', ...(mcp ? { EXPO_UNSTABLE_MCP_SERVER: '1' } : {}) },
+  // APP_VARIANT: the dev server serves the development build (app.mirel.dev) unless told otherwise.
+  env: {
+    APP_VARIANT: 'development',
+    ...process.env,
+    ...cloudEnv,
+    EXPO_NO_DOTENV: '1',
+    ...(mcp ? { EXPO_UNSTABLE_MCP_SERVER: '1' } : {}),
+  },
 });
 process.exit(result.status ?? 1);

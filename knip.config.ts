@@ -17,7 +17,7 @@ const config: KnipConfig = {
   ignoreDependencies: [
     // Needed for the next milestone (UUIDs); remove once used.
     'expo-crypto',
-    // False positive: knip's Expo plugin assumes it; app.json doesn't use updates.
+    // False positive: knip's Expo plugin assumes it; app.config.ts doesn't use updates.
     'expo-updates',
     // Loaded dynamically by the Expo CLI when EXPO_UNSTABLE_MCP_SERVER=1.
     'expo-mcp',
