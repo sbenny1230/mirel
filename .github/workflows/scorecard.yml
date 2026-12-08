@@ -12,7 +12,15 @@ on:
     - cron: '20 4 * * 1' # Mondays 04:20 UTC
   workflow_dispatch:
 
-permissions: read-all
+# Read access for the checks Scorecard runs (CI results, reviews, workflow
+# definitions), listed explicitly rather than `read-all`.
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  issues: read
+  pull-requests: read
+  statuses: read
 
 jobs:
   analysis:
