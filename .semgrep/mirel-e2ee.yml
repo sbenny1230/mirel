@@ -7,7 +7,7 @@
 # "Key-like" names below means identifiers or properties that end in key,
 # passphrase, recoveryCode, secret or seed (any case, camelCase or snake_case),
 # e.g. key, masterKey, privateKey, spaceKey, recovery_code, apiSecret.
-# Names that are not secret material (publicKey, storageKey, cacheKey,
+# Names that are not secret material (publicKey, publishableKey, storageKey, cacheKey,
 # queryKey, idempotencyKey, ...) are excluded.
 
 rules:
@@ -42,7 +42,7 @@ rules:
                 regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
             - metavariable-regex:
                 metavariable: $NAME
-                regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+                regex: (?i)^(?!\w*(public|publishable|storage|cache|query|idempotency|sort|item|route|map)_?key$)
 
   - id: mirel-no-direct-supabase-writes
     severity: ERROR
@@ -133,7 +133,7 @@ rules:
                     regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
                 - metavariable-regex:
                     metavariable: $NAME
-                    regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+                    regex: (?i)^(?!\w*(public|publishable|storage|cache|query|idempotency|sort|item|route|map)_?key$)
       # 2. The storage slot is named like a key, e.g. setItem('masterKey', raw),
       #    and the value is not an encrypt call.
       - patterns:
@@ -152,7 +152,7 @@ rules:
               regex: (?i)^['"`][\w.:-]*(key|passphrase|recovery_?code|secret|seed)['"`]$
           - metavariable-regex:
               metavariable: $ITEM
-              regex: (?i)^['"`](?![\w.:-]*(public|storage|cache|query|idempotency|sort|item|route|map)_?key['"`]$)
+              regex: (?i)^['"`](?![\w.:-]*(public|publishable|storage|cache|query|idempotency|sort|item|route|map)_?key['"`]$)
 
   - id: mirel-no-hardcoded-crypto-material
     severity: ERROR
@@ -181,7 +181,7 @@ rules:
           regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
       - metavariable-regex:
           metavariable: $NAME
-          regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+          regex: (?i)^(?!\w*(public|publishable|storage|cache|query|idempotency|sort|item|route|map)_?key$)
       # An empty string is a placeholder, not material.
       - metavariable-regex:
           metavariable: $STR
