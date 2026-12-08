@@ -1,5 +1,9 @@
 # Mirel
 
+<!-- TODO(owner): replace REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY (twice) with the key in sonar-project.properties. -->
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY)
+
 Remember what matters to the people you love: likes, dislikes, favourite
 moments, gift ideas, birthdays. Mirel nudges you to be intentional with them.
 
@@ -49,12 +53,33 @@ build**, not Expo Go: `npx expo run:android`, or
    Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
    key in the app.
 
+### Database tests
+
+Row-level security and the RPC functions are covered by
+[pgTAP](https://pgtap.org) tests in [`supabase/tests`](supabase/tests). They
+run against a throwaway local Supabase in Docker, never a real project:
+
+```bash
+npx supabase start           # needs Docker; first run downloads the images
+npx supabase test db         # runs every file in supabase/tests
+npx supabase stop
+```
+
+Each test acts as a real user with the helpers in
+[`000-setup-test-helpers.sql`](supabase/tests/000-setup-test-helpers.sql):
+`tests.create_user('alice')`, `tests.authenticate_as('alice')`,
+`tests.sign_out()` and `tests.clear_authentication()`. Cover both sides: what
+another user must **not** be able to do, and what the owner **can** do, so a
+test can't pass just because everything is denied. CI runs them when
+`supabase/` changes, and the nightly workflow runs them every night.
+
 ## Project layout
 
 ```
 src/app/           Expo Router screens
 src/lib/crypto/    E2EE primitives, vault (passphrase + recovery code), space keys
 src/lib/sync/      Offline-first sync engine, SQLite store, Supabase transport
+src/lib/model/     Typed people, notes, occasions and gifts on top of sync
 supabase/          Database schema, row-level security, RPC functions
 docs/              Security model
 ```
@@ -76,6 +101,20 @@ new screen or component ships with tests like this. Screen tests live in
 `src/__tests__/app/` (files in `src/app/` become routes). The full rules,
 including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 
+### Web end-to-end and accessibility tests
+
+Playwright loads every route of the production web build and runs an axe
+WCAG 2.2 AA scan on it, in light and dark mode. Supabase is mocked, so no
+backend or secrets are needed:
+
+```bash
+npx playwright install chromium   # once
+npm run test:e2e
+```
+
+These run nightly in CI rather than on every PR. Details, including how to add
+a new screen to the route list, are in [e2e/README.md](e2e/README.md).
+
 ## Code quality
 
 `npm run check` runs everything CI runs (except Semgrep):
@@ -88,10 +127,12 @@ including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 | Jest + coverage thresholds | Crypto and sync behaviour; coverage can't drop below 90% stmts / 80% branches | pre-push, CI    |
 | knip                       | Unused files, exports and dependencies                                        | CI              |
 | commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages          | commit-msg hook |
-| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns                     | CI              |
+| Semgrep                    | Static analysis: security, secrets, React/TS bug patterns, Mirel E2EE rules   | CI              |
 | expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                         | CI              |
+| SonarQube Cloud            | Duplication, complexity, security hotspots, coverage trends; PR quality gate  | CI              |
+| pgTAP                      | Supabase row-level security and RPC permissions, per user and signed out      | CI, nightly     |
 | CodeQL                     | Security and quality queries for JavaScript/TypeScript                        | CI, nightly     |
-| Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history)        | 03:00 UTC       |
+| Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP | 03:00 UTC       |
 | Dependabot                 | Weekly grouped dependency updates                                             | GitHub          |
 
 The [nightly workflow](.github/workflows/nightly.yml) catches problems that

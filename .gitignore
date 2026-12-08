@@ -42,3 +42,12 @@ example
 /ios
 /android
 coverage/
+
+# Playwright
+/playwright-report/
+/test-results/
+/blob-report/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/

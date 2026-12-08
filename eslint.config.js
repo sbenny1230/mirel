@@ -1,3 +1,4 @@
+/* global __dirname -- CommonJS config file, run by Node */
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
@@ -8,7 +9,8 @@ module.exports = defineConfig([
   expoConfig,
   eslintPluginPrettierRecommended,
   {
-    ignores: ['dist/*', 'coverage/*', '.expo/*', 'expo-env.d.ts'],
+    // .semgrep/tests holds deliberately insecure fixtures for Semgrep's own tests.
+    ignores: ['dist/*', 'coverage/*', '.expo/*', 'expo-env.d.ts', '.semgrep/tests/*'],
   },
   {
     // Type-aware rules: the sync/crypto code is heavily async, and a dropped

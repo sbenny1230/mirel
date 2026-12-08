@@ -1,0 +1,188 @@
+# Mirel end-to-end encryption rules.
+#
+# The server must only ever see ciphertext (docs/security-model.md). Generic
+# rule packs don't know that, so these rules encode it. Tests live in
+# .semgrep/tests/ and run with:  semgrep --test --config .semgrep/ .semgrep/tests/
+#
+# "Key-like" names below means identifiers or properties that end in key,
+# passphrase, recoveryCode, secret or seed (any case, camelCase or snake_case),
+# e.g. key, masterKey, privateKey, spaceKey, recovery_code, apiSecret.
+# Names that are not secret material (publicKey, storageKey, cacheKey,
+# queryKey, idempotencyKey, ...) are excluded.
+
+rules:
+  - id: mirel-no-logging-secrets
+    severity: ERROR
+    languages: [typescript, javascript]
+    message: >-
+      A key-like value ('$NAME') is passed to a logger. Logs end up in device
+      logs, crash reports and terminals, so this would leak key material or
+      the passphrase in plaintext. Log a non-secret description instead
+      (for example the key version or a record id).
+    patterns:
+      - pattern-either:
+          - pattern: console.$METHOD(..., $ARG, ...)
+          - patterns:
+              - pattern: $LOGGER.$METHOD(..., $ARG, ...)
+              - metavariable-regex:
+                  metavariable: $LOGGER
+                  regex: (?i)^(log|logger|logging)$
+              - metavariable-regex:
+                  metavariable: $METHOD
+                  regex: ^(log|trace|debug|info|warn|error|fatal)$
+      - metavariable-pattern:
+          metavariable: $ARG
+          patterns:
+            - pattern-either:
+                - pattern: $NAME
+                - pattern: $OBJ.$NAME
+                - pattern: '{..., $NAME: $V, ...}'
+            - metavariable-regex:
+                metavariable: $NAME
+                regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
+            - metavariable-regex:
+                metavariable: $NAME
+                regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+
+  - id: mirel-no-direct-supabase-writes
+    severity: ERROR
+    languages: [typescript, javascript]
+    message: >-
+      Direct Supabase write outside the approved modules. Every write must go
+      through the sync transport (src/lib/sync/supabase-transport.ts) or the
+      vault / space-key persistence code, which only ever send ciphertext.
+      Writing from anywhere else risks sending plaintext to the server. Move
+      this call into an approved module, or add the file to this rule's
+      allow-list after a security review.
+    pattern-either:
+      - patterns:
+          - pattern: $CLIENT.from(...).$OP(...)
+          - metavariable-regex:
+              metavariable: $OP
+              regex: ^(insert|update|upsert)$
+      - pattern: $CLIENT.rpc(...)
+    paths:
+      exclude:
+        # Approved modules. Keep this list short and reviewed.
+        - /src/lib/sync/supabase-transport.ts
+        - /src/lib/vault/
+        - /src/lib/spaces/
+        # Tests talk to mocked clients, never a real backend.
+        - '**/__tests__/'
+        - '*.test.ts'
+        - '*.test.tsx'
+        - /test/
+
+  - id: mirel-no-math-random
+    severity: ERROR
+    languages: [typescript, javascript]
+    message: >-
+      Math.random() is not a cryptographically secure random number generator
+      and must not be used in library code, where it could end up in keys,
+      nonces, salts or ids. Use sodium.randombytes_buf() (src/lib/crypto) or
+      expo-crypto's getRandomBytes() / randomUUID() instead.
+    pattern: Math.random()
+    paths:
+      include:
+        - /src/lib/
+        # Rule tests (semgrep --test) live here.
+        - /.semgrep/tests/
+
+  - id: mirel-no-plaintext-key-storage
+    # WARNING because detection is name-based and heuristic. CI runs Semgrep
+    # with --error, so a finding still fails the build; suppress a false
+    # positive with `// nosemgrep: mirel-no-plaintext-key-storage -- <reason>`.
+    severity: WARNING
+    languages: [typescript, javascript]
+    message: >-
+      A key-like value is written to device storage (localStorage,
+      expo-secure-store, AsyncStorage or SQLite) without being encrypted
+      first. Anything stored here can be read by a backup, another process on
+      a rooted device, or any script on web. Encrypt it with the crypto module
+      (encryptBytes / encryptJson / sealSpaceKey) before storing it, or keep
+      it in memory only.
+    pattern-either:
+      # 1. The stored value is (or contains) a key-like name and is not
+      #    wrapped in an encrypt call.
+      - patterns:
+          - pattern-either:
+              - patterns:
+                  - pattern: $STORE.$SET($ITEM, $VALUE, ...)
+                  - metavariable-regex:
+                      metavariable: $SET
+                      regex: ^(setItem|setItemAsync|setItemSync)$
+              - patterns:
+                  - pattern: $DB.$RUN($SQL, ..., $VALUE, ...)
+                  - metavariable-regex:
+                      metavariable: $RUN
+                      regex: ^(runAsync|runSync|executeAsync|executeSync)$
+          - metavariable-pattern:
+              metavariable: $VALUE
+              patterns:
+                - pattern-either:
+                    - pattern: $NAME
+                    - pattern: $OBJ.$NAME
+                - pattern-not-inside: encryptBytes(...)
+                - pattern-not-inside: encryptJson(...)
+                - pattern-not-inside: sealSpaceKey(...)
+                - pattern-not-inside: $CRYPTO.encryptBytes(...)
+                - pattern-not-inside: $CRYPTO.encryptJson(...)
+                - pattern-not-inside: $CRYPTO.sealSpaceKey(...)
+                - metavariable-regex:
+                    metavariable: $NAME
+                    regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
+                - metavariable-regex:
+                    metavariable: $NAME
+                    regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+      # 2. The storage slot is named like a key, e.g. setItem('masterKey', raw),
+      #    and the value is not an encrypt call.
+      - patterns:
+          - pattern: $STORE.$SET($ITEM, $VALUE, ...)
+          - pattern-not: $STORE.$SET($ITEM, encryptBytes(...), ...)
+          - pattern-not: $STORE.$SET($ITEM, encryptJson(...), ...)
+          - pattern-not: $STORE.$SET($ITEM, sealSpaceKey(...), ...)
+          - pattern-not: $STORE.$SET($ITEM, $CRYPTO.encryptBytes(...), ...)
+          - pattern-not: $STORE.$SET($ITEM, $CRYPTO.encryptJson(...), ...)
+          - pattern-not: $STORE.$SET($ITEM, $CRYPTO.sealSpaceKey(...), ...)
+          - metavariable-regex:
+              metavariable: $SET
+              regex: ^(setItem|setItemAsync|setItemSync)$
+          - metavariable-regex:
+              metavariable: $ITEM
+              regex: (?i)^['"`][\w.:-]*(key|passphrase|recovery_?code|secret|seed)['"`]$
+          - metavariable-regex:
+              metavariable: $ITEM
+              regex: (?i)^['"`](?![\w.:-]*(public|storage|cache|query|idempotency|sort|item|route|map)_?key['"`]$)
+
+  - id: mirel-no-hardcoded-crypto-material
+    severity: ERROR
+    languages: [typescript, javascript]
+    message: >-
+      A string literal is assigned to a key-like name ('$NAME'). Keys,
+      passphrases, recovery codes and seeds must come from the user or from
+      a secure random source at runtime, never from source code, where
+      anyone with the app bundle can read them.
+    patterns:
+      - pattern-either:
+          - pattern: const $NAME = '$STR'
+          - pattern: let $NAME = '$STR'
+          - pattern: var $NAME = '$STR'
+          - pattern: $NAME = '$STR'
+          - pattern: $OBJ.$NAME = '$STR'
+          # Object properties and class fields: report on the property line.
+          - patterns:
+              - pattern: "{..., $NAME: '$STR', ...}"
+              - focus-metavariable: $NAME
+          - patterns:
+              - pattern: "class $C { ... $NAME = '$STR'; ... }"
+              - focus-metavariable: $NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^\w*(key|passphrase|recovery_?code|secret|seed)$
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^(?!\w*(public|storage|cache|query|idempotency|sort|item|route|map)_?key$)
+      # An empty string is a placeholder, not material.
+      - metavariable-regex:
+          metavariable: $STR
+          regex: .+

@@ -30,8 +30,10 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.4",
+    "@playwright/test": "^1.65.2",
     "@testing-library/react-native": "^14.1.1",
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.3",
@@ -65,7 +67,8 @@
     "test:coverage": "jest --coverage",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run lint:deadcode && npm run test:coverage",
     "lint:deadcode": "knip",
-    "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp"
+    "start:mcp": "node scripts/expo-with-cloud-env.js start --mcp",
+    "test:e2e": "playwright test"
   },
   "jest": {
     "preset": "jest-expo",
@@ -75,14 +78,21 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/testing/"
+      "/testing/",
+      "/e2e/"
     ],
     "collectCoverageFrom": [
-      "src/lib/{crypto,sync}/**/*.ts",
+      "src/lib/{crypto,sync,model}/**/*.ts",
       "src/app/**/*.{ts,tsx}",
       "src/components/**/*.{ts,tsx}",
       "!src/lib/**/{index,types,sqlite-store,supabase-transport}.ts",
       "!src/lib/**/{testing,__tests__}/**"
+    ],
+    "coverageReporters": [
+      "clover",
+      "json",
+      "lcov",
+      "text"
     ],
     "coverageThreshold": {
       "global": {
