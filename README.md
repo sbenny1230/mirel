@@ -1,5 +1,9 @@
 # Mirel
 
+<!-- TODO(owner): replace REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY (twice) with the key in sonar-project.properties. -->
+
+[![Quality Gate Status](https://sonarcloud.io/api/project_badges/measure?project=REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=REPLACE_WITH_SONARQUBE_CLOUD_PROJECT_KEY)
+
 Remember what matters to the people you love: likes, dislikes, favourite
 moments, gift ideas, birthdays. Mirel nudges you to be intentional with them.
 
@@ -111,6 +115,7 @@ including the accessibility checklist, are in [AGENTS.md](AGENTS.md).
 | commitlint                 | [Conventional Commits](https://www.conventionalcommits.org) messages          | commit-msg hook |
 | Semgrep                    | Static analysis: security, secrets, React/TS bug patterns, Mirel E2EE rules   | CI              |
 | expo-doctor, npm audit     | Expo SDK compatibility, known-vulnerable dependencies                         | CI              |
+| SonarQube Cloud            | Duplication, complexity, security hotspots, coverage trends; PR quality gate  | CI              |
 | pgTAP                      | Supabase row-level security and RPC permissions, per user and signed out      | CI, nightly     |
 | CodeQL                     | Security and quality queries for JavaScript/TypeScript                        | CI, nightly     |
 | Nightly workflow           | Full check, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP | 03:00 UTC       |

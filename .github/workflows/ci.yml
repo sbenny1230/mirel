@@ -48,6 +48,37 @@ jobs:
           --config p/sql-injection
           --config .semgrep/
 
+  sonarqube:
+    name: SonarQube Cloud
+    runs-on: ubuntu-latest
+    env:
+      # Empty until the owner adds the secret, and always empty on pull
+      # requests from forks, which don't get secrets. Every step below checks
+      # it, so the job passes quietly instead of failing.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - name: Skip when SonarQube Cloud isn't set up
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN is not available, so SonarQube Cloud analysis is skipped."
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        if: env.SONAR_TOKEN != ''
+        with:
+          fetch-depth: 0 # full history for blame data and new-code detection
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: env.SONAR_TOKEN != ''
+        with:
+          node-version: lts/*
+          cache: npm
+      - if: env.SONAR_TOKEN != ''
+        run: npm ci --ignore-scripts # the tests need no install scripts
+      - name: Tests with coverage (lcov)
+        if: env.SONAR_TOKEN != ''
+        run: npm run test:coverage
+      - name: SonarQube Cloud scan
+        if: env.SONAR_TOKEN != ''
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+
   database:
     name: Database RLS tests (pgTAP)
     runs-on: ubuntu-latest

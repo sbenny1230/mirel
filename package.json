@@ -84,6 +84,12 @@
       "!src/lib/**/{index,types,sqlite-store,supabase-transport}.ts",
       "!src/lib/**/{testing,__tests__}/**"
     ],
+    "coverageReporters": [
+      "clover",
+      "json",
+      "lcov",
+      "text"
+    ],
     "coverageThreshold": {
       "global": {
         "statements": 90,
