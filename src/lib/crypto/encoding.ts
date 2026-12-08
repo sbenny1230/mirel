@@ -54,7 +54,7 @@ export function utf8Decode(bytes: Uint8Array): string {
 }
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-const B64_LOOKUP = new Map([...B64].map((c, i) => [c, i]));
+const B64_LOOKUP = new Map(B64.split('').map((c, i) => [c, i]));
 
 /** Standard, padded base64 (RFC 4648 §4). */
 export function toBase64(bytes: Uint8Array): string {
