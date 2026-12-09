@@ -12,7 +12,9 @@
 name: Label failing sc- PRs
 
 on:
-  workflow_run:
+  # Safe use of workflow_run: this job never checks out or runs PR code, and
+  # only reads the run's result to edit a label.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
 

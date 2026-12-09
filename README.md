@@ -138,6 +138,9 @@ a new screen to the route list, are in [e2e/README.md](e2e/README.md).
 | pgTAP                             | Supabase row-level security and RPC permissions, per user and signed out                        | CI, nightly     |
 | CodeQL                            | Security and quality queries for JavaScript/TypeScript                                          | CI, nightly     |
 | Nightly workflow                  | Full check, mutation testing, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP | 03:00 UTC       |
+| Dependency review                 | Blocks PRs adding vulnerable (high+) or GPL/AGPL-licensed dependencies                          | CI (PRs)        |
+| actionlint, zizmor                | Workflow syntax and shell errors; Actions security (injection, pinning)                         | CI (`.github/`) |
+| OpenSSF Scorecard                 | Supply-chain practices score, in Security > Code scanning                                       | Weekly          |
 | Dependabot                        | Weekly grouped dependency updates                                                               | GitHub          |
 
 The [nightly workflow](.github/workflows/nightly.yml) catches problems that
