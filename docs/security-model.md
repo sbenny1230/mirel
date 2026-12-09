@@ -50,6 +50,30 @@ records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──
 - Data at rest on the device is the same E2EE ciphertext (SQLite), decrypted
   only into memory while the vault is unlocked.
 
+## Telemetry (EAS Observe)
+
+Release builds send performance metrics, unhandled JavaScript errors,
+render errors caught by the root error boundary, and native crash reports
+to EAS Observe (Expo). This data leaves the device **unencrypted**, so:
+
+- **No user content, ever.** Error messages, event names and attributes
+  must never include decrypted data, keys, passphrases, or anything the user
+  typed. Throw errors with fixed messages and ids only. Never put a
+  decrypted value into an error message, and catch errors that might echo
+  plaintext (for example, `JSON.parse` on decrypted bytes) before they
+  propagate. `openSpaceKey` and `SyncEngine.tryDecrypt` already do this.
+- **Route params:** the Expo Router integration drops `code`, `token`,
+  `token_hash`, `access_token`, `refresh_token` and `invite`, and the URL
+  with them (`filteredParams` in `src/app/_layout.tsx`). Add any new secret
+  route or query param there.
+- **What Expo sees:** device model, OS, app version, route patterns, timing,
+  error stacks, and the host of the slowest launch-time network request
+  (the Supabase project host).
+- **Consent:** collection is on by default (`consent: 'granted'` in
+  `app.config.ts`). `Observe.setConsent('not-granted')` stops collection and
+  deletes stored data. A user-facing switch is planned for Settings.
+- Debug builds don't send anything.
+
 ## Security checks
 
 Custom Semgrep rules in [`.semgrep/mirel-e2ee.yml`](../.semgrep/mirel-e2ee.yml)
