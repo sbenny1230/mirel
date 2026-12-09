@@ -113,8 +113,18 @@
         "functions": 90,
         "lines": 95
       },
-      "./src/app/": {},
-      "./src/components/": {}
+      "./src/app/": {
+        "statements": 90,
+        "branches": 50,
+        "functions": 90,
+        "lines": 90
+      },
+      "./src/components/": {
+        "statements": 90,
+        "branches": 80,
+        "functions": 90,
+        "lines": 90
+      }
     }
   },
   "private": true,

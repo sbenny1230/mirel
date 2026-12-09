@@ -153,6 +153,11 @@ jobs:
         run: >
           supabase start
           -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
+      - name: Lint database functions
+        run: supabase db lint --level warning --fail-on error
+      # Before the tests, which add their own helper functions.
+      - name: Database advisors
+        run: supabase db advisors --type all --level warn --fail-on warn
       - name: Run pgTAP tests
         run: supabase test db
 
