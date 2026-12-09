@@ -69,6 +69,6 @@ Every UI story must meet these rules. Reviewers will check them.
 - UI tests use **React Native Testing Library** (`@testing-library/react-native`). Render with `renderWithProviders` from `test/render-with-providers.tsx`, so screens get the same providers as the app. `render` is async: `await` it.
 - Query the way a user (or screen reader) finds things: `getByRole('button', { name: 'Save' })`, then `getByLabelText` / `getByText`. **Don't use `testID`** unless nothing else works. A test that can't find a control by role and name usually means the control is inaccessible: fix the component, not the query.
 - Screen tests go in `src/__tests__/app/`, mirroring the route path. They can't live in `src/app/`, because every file there becomes a route. Component and library tests sit next to the code in a `__tests__/` folder.
-- Coverage: `src/lib/{crypto,sync,model}` has strict thresholds (don't lower them). UI code (`src/app`, `src/components`) reports coverage but has no threshold yet.
+- Coverage: `src/lib/{crypto,sync,model}` has strict thresholds and `src/lib/dates` must stay at 100% (don't lower them). UI code (`src/app`, `src/components`) reports coverage but has no threshold yet.
 - Mock Supabase and other network services in tests; tests never hit a real backend.
 - Web end-to-end tests (Playwright + axe) live in `e2e/` and run with `npm run test:e2e`. They run nightly, not in `npm run check`.
