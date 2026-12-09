@@ -1,4 +1,5 @@
 import Head from 'expo-router/head';
+import { ObserveInteractiveMarker } from 'expo-observe';
 import { StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,6 +20,8 @@ export default function HomeScreen() {
           Mirel
         </ThemedText>
         <ThemedText>Be intentional with the people you love.</ThemedText>
+        {/* Time to interactive: this screen has nothing left to load. */}
+        <ObserveInteractiveMarker />
       </SafeAreaView>
     </ThemedView>
   );
