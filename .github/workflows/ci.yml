@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
       # Starting Supabase takes a few minutes, so only run when the database
       # changes. Uses plain git rather than a third-party paths-filter action.
-      - name: Check for supabase/ changes
+      - name: Check for supabase/ or CI changes
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
@@ -100,8 +100,8 @@ jobs:
             || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             echo "No usable base commit; running the tests."
             echo "supabase=true" >> "$GITHUB_OUTPUT"
-          elif git diff --quiet "$BASE" HEAD -- supabase/; then
-            echo "supabase/ unchanged; skipping."
+          elif git diff --quiet "$BASE" HEAD -- supabase/ .github/workflows/ci.yml; then
+            echo "supabase/ and ci.yml unchanged; skipping."
             echo "supabase=false" >> "$GITHUB_OUTPUT"
           else
             echo "supabase=true" >> "$GITHUB_OUTPUT"
@@ -116,6 +116,16 @@ jobs:
         run: >
           supabase start
           -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,storage-api,postgres-meta
+      # plpgsql_check: type errors and unused or undefined variables in SQL functions.
+      - name: Lint database functions
+        if: steps.changes.outputs.supabase == 'true'
+        run: supabase db lint --level warning --fail-on error
+      # Supabase's security and performance advisors (splinter): tables without
+      # RLS, mutable search_path in functions, unindexed foreign keys and more.
+      # Runs before the tests, which add their own helper functions.
+      - name: Database advisors
+        if: steps.changes.outputs.supabase == 'true'
+        run: supabase db advisors --type all --level warn --fail-on warn
       - name: Run pgTAP tests
         if: steps.changes.outputs.supabase == 'true'
         run: supabase test db

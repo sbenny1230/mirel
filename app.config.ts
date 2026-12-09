@@ -58,6 +58,9 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'react-native-libsodium',
     'expo-web-browser',
+    // EAS Observe. Collection starts as granted; Observe.setConsent() turns it
+    // off at runtime (to be exposed in Settings).
+    ['expo-observe', { consent: 'granted' }],
     // Only the dev build answers the exp+mirel:// scheme Expo CLI prints in QR codes.
     ['expo-dev-client', { addGeneratedScheme: IS_DEV }],
   ],
