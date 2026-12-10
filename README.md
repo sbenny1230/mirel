@@ -46,8 +46,8 @@ build**, not Expo Go: `npx expo run:android`, or
 ### Supabase setup
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Run [`supabase/migrations/20261113000000_init.sql`](supabase/migrations/20261113000000_init.sql),
-   either in the SQL editor or with `npx supabase db push`.
+2. Run every file in [`supabase/migrations`](supabase/migrations) in name
+   order, either in the SQL editor or with `npx supabase db push`.
 3. Store the project URL and **publishable** key as EAS environment variables
    (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) in the
    Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
