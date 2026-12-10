@@ -73,7 +73,7 @@ describe('send-reminders handler', () => {
     const { deps } = setup([], { claimDue });
     const handler = createSendRemindersHandler(deps);
     expect((await handler(request())).status).toBe(401);
-    expect((await handler(request({ apikey: 'sb_secret_wrong' }))).status).toBe(401);
+    expect((await handler(request({ apikey: `${serviceKey}-wrong` }))).status).toBe(401);
     expect(claimDue).not.toHaveBeenCalled();
   });
 

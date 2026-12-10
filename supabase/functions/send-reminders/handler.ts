@@ -46,13 +46,17 @@ const DEFAULT_SEND_INTERVAL_MS = 600;
 
 export const REMINDER_SUBJECT = 'You have a reminder in Mirel';
 
+const HTML_ENTITIES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+
+/** Escapes all five HTML-special characters in one pass, for use inside a double-quoted attribute. */
 function escapeHtml(value: string): string {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
+  return value.replace(/[&<>"']/g, (ch) => HTML_ENTITIES[ch] ?? ch);
 }
 
 /** The generic email body. It must never say who or what the reminder is for. */
