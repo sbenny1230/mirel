@@ -7,6 +7,8 @@ const config: KnipConfig = {
     'src/lib/supabase.ts',
     'src/lib/sync/sqlite-store.ts',
     'test/**/*.ts',
+    // Supabase Edge Functions (Deno), deployed with `supabase functions deploy`.
+    'supabase/functions/*/index.ts',
     // Claude Code hooks, run by .claude/settings.json rather than imported.
     '.claude/hooks/*.mjs',
   ],

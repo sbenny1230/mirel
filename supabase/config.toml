@@ -400,6 +400,15 @@ deno_version = 2
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
+# Email reminders. Neither function takes a user JWT: send-reminders checks
+# for the project's secret key in the `apikey` header (sent by pg_cron), and
+# unsubscribe-reminders checks a signed token from the email link.
+[functions.send-reminders]
+verify_jwt = false
+
+[functions.unsubscribe-reminders]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327
