@@ -6,13 +6,13 @@ the device.
 
 ## What the server can and cannot see
 
-| Server can see (plaintext)                             | Server cannot see (encrypted)                         |
-| ------------------------------------------------------ | ----------------------------------------------------- |
-| Account email, user ids                                | Names, photos, birthdays, notes, gift ideas, prices   |
-| Space ids and who is a member of which space           | Record type (person / note / gift / occasion …)       |
-| Record ids, sequence numbers, timestamps, deleted flag | Space names, tags, facts, anything typed into the app |
-| Ciphertext sizes                                       | Passphrase, recovery code, master/private/space keys  |
-| Reminder send times (once email reminders ship)        |                                                       |
+| Server can see (plaintext)                              | Server cannot see (encrypted)                         |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| Account email, user ids                                 | Names, photos, birthdays, notes, gift ideas, prices   |
+| Space ids and who is a member of which space            | Record type (person / note / gift / occasion …)       |
+| Record ids, sequence numbers, timestamps, deleted flag  | Space names, tags, facts, anything typed into the app |
+| Ciphertext sizes                                        | Passphrase, recovery code, master/private/space keys  |
+| Reminder send dates, only for users who opt in to email |                                                       |
 
 ## Keys
 

@@ -46,12 +46,55 @@ build**, not Expo Go: `npx expo run:android`, or
 ### Supabase setup
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Run [`supabase/migrations/20261113000000_init.sql`](supabase/migrations/20261113000000_init.sql),
-   either in the SQL editor or with `npx supabase db push`.
+2. Apply the migrations in [`supabase/migrations`](supabase/migrations), in
+   order, with `npx supabase db push` (or run each file in the SQL editor).
 3. Store the project URL and **publishable** key as EAS environment variables
    (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) in the
    Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
    key in the app.
+
+### Email reminders
+
+Opt-in reminder emails are generic ("You have a reminder in Mirel. Open the
+app to see it."). The server stores only the dates to send on, never who or
+what a reminder is for. The pieces:
+
+- [`20261210000000_email_reminders.sql`](supabase/migrations/20261210000000_email_reminders.sql):
+  `user_settings` (the opt-in flag) and `reminder_dates`, readable only by
+  their owner. The app writes through `set_email_reminders(enabled)` and
+  `replace_reminder_dates(dates)` (at most 400 dates, today to 13 months
+  ahead, UTC).
+- [`supabase/functions/send-reminders`](supabase/functions/send-reminders):
+  sends one email per user per day through [Resend](https://resend.com).
+  Running it twice on the same day doesn't send twice.
+- [`supabase/functions/unsubscribe-reminders`](supabase/functions/unsubscribe-reminders):
+  the signed link in every email. It turns reminders off with no login, and
+  supports one-click unsubscribe in mail clients.
+- [`20261210000001_schedule_send_reminders.sql`](supabase/migrations/20261210000001_schedule_send_reminders.sql):
+  pg_cron calls `send-reminders` at 08:00, 09:00 and 10:00 UTC. The later
+  runs retry anyone whose email failed.
+
+One-time setup for a project (none of these values go in git):
+
+1. In Resend, verify a sending domain and create an API key.
+2. Set the function secrets. The unsubscribe secret signs the links, so use a
+   long random value, and don't change it, or links in old emails stop
+   working:
+   ```bash
+   npx supabase secrets set RESEND_API_KEY=re_... \
+     REMINDER_EMAIL_FROM='Mirel <reminders@your-domain>' \
+     REMINDER_UNSUBSCRIBE_SECRET="$(openssl rand -base64 48)"
+   ```
+3. Deploy the functions:
+   `npx supabase functions deploy send-reminders unsubscribe-reminders`.
+   Both have `verify_jwt = false` in `supabase/config.toml`: `send-reminders`
+   checks for the project's secret key itself, and the unsubscribe link
+   carries its own signature.
+4. In the SQL editor, store the two Vault secrets the cron job reads:
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<secret key, sb_secret_...>', 'secret_key');
+   ```
 
 ### Database tests
 
@@ -81,6 +124,7 @@ src/lib/crypto/    E2EE primitives, vault (passphrase + recovery code), space ke
 src/lib/sync/      Offline-first sync engine, SQLite store, Supabase transport
 src/lib/model/     Typed people, notes, occasions and gifts on top of sync
 supabase/          Database schema, row-level security, RPC functions
+supabase/functions Edge Functions (Deno): reminder emails and unsubscribe
 docs/              Security model
 ```
 
