@@ -4,3 +4,5 @@ f7431cfd1bdc7f07bd6454f9fa4470d4899a616b:e2e/supabase-mock.ts:generic-api-key:9
 # Semgrep rule tests: lines that must trigger mirel-no-hardcoded-crypto-material.
 73f4d94425dde223b05b37134d372a9ae3c30e75:.semgrep/tests/mirel-e2ee.ts:generic-api-key:119
 73f4d94425dde223b05b37134d372a9ae3c30e75:.semgrep/tests/mirel-e2ee.ts:generic-api-key:124
+# Email reminders: a fixed user UUID passed to signUnsubscribeToken in a test (not a key).
+ef17f5386bc00b3510e1ee06e0df37a2093f6fc9:supabase/functions/unsubscribe-reminders/__tests__/handler-test.ts:generic-api-key:69
