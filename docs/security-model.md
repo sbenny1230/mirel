@@ -44,6 +44,13 @@ records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──
 - Clients can only _read_ rows in spaces they belong to (RLS). All writes go
   through the `push_records` / `create_space` security-definer functions,
   which check membership and enforce optimistic concurrency.
+- **Sharing** (`supabase/migrations/*_sharing_invites.sql`): an invite link
+  only lets someone _ask_ to join. The owner approves on their device by
+  sealing every space key version to the requester's public key, so a leaked
+  link can't read anything. Invite tokens are 256-bit random, single-use,
+  expire after 7 days, and the server stores only their SHA-256 hash. Only
+  the owner can invite, approve, decline and remove members. Known gaps 1
+  (sender authentication) and 2 (key rotation on removal) still apply.
 - Conflicts are merged **on the device**, because the server can't read the
   data. A delete wins over a concurrent edit, and deleted rows keep no
   ciphertext.

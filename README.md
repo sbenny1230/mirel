@@ -46,8 +46,8 @@ build**, not Expo Go: `npx expo run:android`, or
 ### Supabase setup
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Apply the migrations in [`supabase/migrations`](supabase/migrations), in
-   order, with `npx supabase db push` (or run each file in the SQL editor).
+2. Run every file in [`supabase/migrations`](supabase/migrations) in name
+   order, either in the SQL editor or with `npx supabase db push`.
 3. Store the project URL and **publishable** key as EAS environment variables
    (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) in the
    Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
@@ -123,6 +123,7 @@ src/app/           Expo Router screens
 src/lib/crypto/    E2EE primitives, vault (passphrase + recovery code), space keys
 src/lib/sync/      Offline-first sync engine, SQLite store, Supabase transport
 src/lib/model/     Typed people, notes, occasions and gifts on top of sync
+src/lib/dates/     Occasion date rules: next occurrence, days until, upcoming list
 supabase/          Database schema, row-level security, RPC functions
 supabase/functions Edge Functions (Deno): reminder emails and unsubscribe
 docs/              Security model
@@ -182,6 +183,9 @@ a new screen to the route list, are in [e2e/README.md](e2e/README.md).
 | pgTAP                             | Supabase row-level security and RPC permissions, per user and signed out                        | CI, nightly     |
 | CodeQL                            | Security and quality queries for JavaScript/TypeScript                                          | CI, nightly     |
 | Nightly workflow                  | Full check, mutation testing, audit incl. dev deps, OSV-Scanner, gitleaks (full history), pgTAP | 03:00 UTC       |
+| Dependency review                 | Blocks PRs adding vulnerable (high+) or GPL/AGPL-licensed dependencies                          | CI (PRs)        |
+| actionlint, zizmor                | Workflow syntax and shell errors; Actions security (injection, pinning)                         | CI (`.github/`) |
+| OpenSSF Scorecard                 | Supply-chain practices score, in Security > Code scanning                                       | Weekly          |
 | Dependabot                        | Weekly grouped dependency updates                                                               | GitHub          |
 
 The [nightly workflow](.github/workflows/nightly.yml) catches problems that
