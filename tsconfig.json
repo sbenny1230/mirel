@@ -2,6 +2,8 @@
   "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "strict": true,
+    // Supabase Edge Functions run on Deno, which needs explicit `.ts` import paths.
+    "allowImportingTsExtensions": true,
     "noUncheckedIndexedAccess": true,
     "types": ["jest", "node", "expo/types"],
     "paths": {
