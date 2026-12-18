@@ -80,6 +80,7 @@ src/app/           Expo Router screens
 src/lib/crypto/    E2EE primitives, vault (passphrase + recovery code), space keys
 src/lib/sync/      Offline-first sync engine, SQLite store, Supabase transport
 src/lib/model/     Typed people, notes, occasions and gifts on top of sync
+src/lib/dates/     Occasion date rules: next occurrence, days until, upcoming list
 supabase/          Database schema, row-level security, RPC functions
 docs/              Security model
 ```
