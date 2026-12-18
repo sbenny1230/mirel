@@ -155,6 +155,9 @@
   "overrides": {
     "eslint-plugin-react-native-a11y": {
       "eslint": "$eslint"
+    },
+    "typed-rest-client": {
+      "qs": "^6.16.1"
     }
   }
 }
