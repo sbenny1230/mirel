@@ -110,6 +110,12 @@ A justified exception uses `// nosemgrep: <rule-id> -- <reason>` on the line.
    as a new shared space. Before sharing ships: sign invites and space-key
    grants with an Ed25519 identity key, and show a safety number or
    fingerprint for out-of-band verification.
+   Since the app loads space keys from the server (and caches the sealed
+   copies on the device for offline use), the same gap applies to spaces the
+   user already has: the server could add a newer key version for an existing
+   space, and new writes would use it. The signed grants above must also
+   cover key versions, and the client should refuse an unsigned version newer
+   than any it has seen.
 2. **Removing a member** must rotate the space key (new version, re-encrypt
    or encrypt-on-next-write). The engine already re-encrypts under the
    current key version on every write.
