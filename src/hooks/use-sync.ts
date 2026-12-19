@@ -1,0 +1,57 @@
+import { useCallback, useContext, useRef, useSyncExternalStore } from 'react';
+
+import { SyncContext, type SyncContextValue } from '@/components/sync-provider';
+import type { Entity, SyncEngine, SyncStatus } from '@/lib/sync';
+
+const noopSubscribe = () => () => undefined;
+
+const NO_ENTITIES: readonly Entity[] = [];
+
+/** Shown while the session is still opening. */
+const STARTING: SyncStatus = { online: true, syncing: false, pendingCount: 0, lastError: null };
+
+function useSyncContext(): SyncContextValue {
+  const context = useContext(SyncContext);
+  if (!context) throw new Error('Sync hooks must be used inside <SyncProvider>');
+  return context;
+}
+
+/** The shared engine for writes (create, update, remove), or null while it opens. */
+export function useSyncEngine(): SyncEngine | null {
+  return useSyncContext().session?.engine ?? null;
+}
+
+const sameItems = (a: readonly Entity[], b: readonly Entity[]) =>
+  a.length === b.length && a.every((item, i) => item === b[i]);
+
+/**
+ * Decrypted records of one kind (all kinds if omitted), optionally limited to
+ * a space. Re-renders when they change locally or arrive from another device.
+ */
+export function useEntities(kind?: string, spaceId?: string): readonly Entity[] {
+  const engine = useSyncEngine();
+  const last = useRef<readonly Entity[]>(NO_ENTITIES);
+
+  const subscribe = useCallback((listener: () => void) => engine?.subscribe(listener) ?? noopSubscribe(), [engine]);
+  // The engine builds a new array on every list() call; hand React the previous
+  // one when nothing changed, as useSyncExternalStore requires a stable snapshot.
+  const getSnapshot = useCallback(() => {
+    const next = engine ? engine.list(kind, spaceId) : NO_ENTITIES;
+    if (!sameItems(last.current, next)) last.current = next;
+    return last.current;
+  }, [engine, kind, spaceId]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Online/offline, syncing, pending changes and the last error, for status UI. */
+export function useSyncStatus(): SyncStatus {
+  const { session, openError } = useSyncContext();
+  const subscribe = useCallback(
+    (listener: () => void) => session?.subscribeStatus(listener) ?? noopSubscribe(),
+    [session],
+  );
+  const getSnapshot = useCallback(() => session?.getStatus() ?? STARTING, [session]);
+  const status = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  return openError ? { ...status, lastError: openError } : status;
+}

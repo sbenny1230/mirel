@@ -14,7 +14,7 @@ export function testVault(sodium: Sodium): UnlockedVault {
 }
 
 /** Network you can switch on and off from a test. */
-export class FakeNetwork implements NetworkSource {
+class FakeNetwork implements NetworkSource {
   online = true;
   private readonly listeners = new Set<(online: boolean) => void>();
 
@@ -38,7 +38,7 @@ export class FakeNetwork implements NetworkSource {
 }
 
 /** AppState stand-in: call foreground() to simulate returning to the app. */
-export class FakeForeground implements ForegroundSource {
+class FakeForeground implements ForegroundSource {
   private readonly listeners = new Set<() => void>();
 
   subscribe(listener: () => void): () => void {
