@@ -3,6 +3,7 @@ import { AppState, type AppStateStatus } from 'react-native';
 
 import { generateSpaceKey, getSodium, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
 import { appForeground, expoNetwork, isOnline, openAppSyncSession } from '../app-session';
+import { MemoryKeyRing } from '../keyring';
 import type * as MemoryStoreModule from '../memory-store';
 import { FakeServer } from '../testing/fake-server';
 import { testVault } from '../testing/session-fixtures';
@@ -25,12 +26,11 @@ jest.mock('expo-network', () => ({
   getNetworkStateAsync: jest.fn(),
   addNetworkStateListener: jest.fn(),
 }));
-jest.mock('../sqlite-store', () => ({
-  openSqliteStore: () => {
-    const { MemoryLocalStore } = jest.requireActual<typeof MemoryStoreModule>('../memory-store');
-    return Promise.resolve(new MemoryLocalStore());
-  },
-}));
+const mockOpenStore = jest.fn(() => {
+  const { MemoryLocalStore } = jest.requireActual<typeof MemoryStoreModule>('../memory-store');
+  return Promise.resolve(new MemoryLocalStore());
+});
+jest.mock('../sqlite-store', () => ({ openSqliteStore: () => mockOpenStore() }));
 jest.mock('../supabase-transport', () => ({
   SupabaseTransport: function SupabaseTransport() {
     return mockServer.current.transport();
@@ -140,6 +140,23 @@ describe('openAppSyncSession', () => {
     expect(session.getStatus().lastError).toBeNull();
     await expect(session.engine.create(SPACE, 'person', { name: 'Ada' })).resolves.toEqual(expect.any(String));
     session.dispose();
+  });
+});
+
+describe('openAppSyncSession failures', () => {
+  it('wipes opened space keys if the local database cannot be opened', async () => {
+    serverHasKey();
+    const add = jest.spyOn(MemoryKeyRing.prototype, 'add');
+    const clear = jest.spyOn(MemoryKeyRing.prototype, 'clear');
+    mockOpenStore.mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(openAppSyncSession(USER, vault)).rejects.toThrow('disk full');
+
+    const opened = add.mock.calls[0]?.[2];
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(opened?.every((byte) => byte === 0)).toBe(true);
+    add.mockRestore();
+    clear.mockRestore();
   });
 });
 

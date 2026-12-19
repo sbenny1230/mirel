@@ -4,7 +4,7 @@ export interface KeyValueStorage {
   setItem(key: string, value: string): void;
 }
 
-const DEVICE_ID_KEY = 'mirel/device-id';
+const DEVICE_ID_STORAGE_KEY = 'mirel/device-id';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -13,10 +13,10 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * not secret and identifies the device only to the device itself.
  */
 export function getOrCreateDeviceId(storage: KeyValueStorage, generate: () => string): string {
-  const existing = storage.getItem(DEVICE_ID_KEY);
+  const existing = storage.getItem(DEVICE_ID_STORAGE_KEY);
   if (existing && UUID.test(existing)) return existing;
   const id = generate();
   if (!UUID.test(id)) throw new Error('Device id generator must return a UUID');
-  storage.setItem(DEVICE_ID_KEY, id);
+  storage.setItem(DEVICE_ID_STORAGE_KEY, id);
   return id;
 }

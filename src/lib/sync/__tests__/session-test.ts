@@ -201,6 +201,41 @@ describe('SyncSession', () => {
       expect(listener).not.toHaveBeenCalled();
     });
 
+    it('wipes keys that a key refresh adds after dispose', async () => {
+      const late = generateSpaceKey(sodium);
+      const holder: { device?: TestDevice } = {};
+      const device = await started({
+        beforeSync: () => {
+          // The vault locks while the refresh is in flight, then the refresh lands.
+          holder.device?.session.dispose();
+          holder.device?.keyring.add('late', 1, late);
+          return Promise.resolve();
+        },
+      });
+      holder.device = device;
+      const pulls = jest.spyOn(device.transport, 'pull');
+
+      await device.session.sync();
+
+      expect(device.keyring.spaceIds()).toEqual([]);
+      expect(late.every((byte) => byte === 0)).toBe(true);
+      expect(pulls).not.toHaveBeenCalled();
+    });
+
+    it('wipes keys again if disposed while the engine syncs', async () => {
+      const device = await started();
+      const late = generateSpaceKey(sodium);
+      jest.spyOn(device.engine, 'sync').mockImplementationOnce(() => {
+        device.session.dispose();
+        device.keyring.add('late', 1, late);
+        return Promise.resolve({ ok: true, pushed: 0, pulled: 0, conflictsMerged: 0 });
+      });
+
+      await device.session.sync();
+
+      expect(device.keyring.spaceIds()).toEqual([]);
+    });
+
     it('does not start triggers if disposed while loading', async () => {
       const device = await testDevice(server, spaceKey);
       const starting = device.session.start();

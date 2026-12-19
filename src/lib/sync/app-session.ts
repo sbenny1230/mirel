@@ -64,24 +64,30 @@ export async function openAppSyncSession(userId: string, vault: UnlockedVault): 
     // First launch offline, before any keys were cached: start empty, retry on the next sync.
     keysFromCache = true;
   }
-  const engine = new SyncEngine({
-    sodium,
-    store: await openSqliteStore(userId),
-    transport: new SupabaseTransport(supabase),
-    keyring,
-    deviceId: getOrCreateDeviceId(localStorage, randomUUID),
-    generateId: randomUUID,
-  });
-  return new SyncSession({
-    engine,
-    keyring,
-    network: expoNetwork,
-    foreground: appForeground,
-    // Keys came from the cache, so the server may have newer ones (or we have none yet).
-    beforeSync: async () => {
-      if (!keysFromCache) return;
-      keysFromCache = (await loadSpaceKeys(keyOptions)).fromCache;
-      if (!keysFromCache) await engine.refreshLocked();
-    },
-  });
+  try {
+    const engine = new SyncEngine({
+      sodium,
+      store: await openSqliteStore(userId),
+      transport: new SupabaseTransport(supabase),
+      keyring,
+      deviceId: getOrCreateDeviceId(localStorage, randomUUID),
+      generateId: randomUUID,
+    });
+    return new SyncSession({
+      engine,
+      keyring,
+      network: expoNetwork,
+      foreground: appForeground,
+      // Keys came from the cache, so the server may have newer ones (or we have none yet).
+      beforeSync: async () => {
+        if (!keysFromCache) return;
+        keysFromCache = (await loadSpaceKeys(keyOptions)).fromCache;
+        if (!keysFromCache) await engine.refreshLocked();
+      },
+    });
+  } catch (error) {
+    // Don't leave opened space keys in memory if the session can't be built.
+    keyring.clear();
+    throw error;
+  }
 }

@@ -83,13 +83,13 @@ export class SyncSession {
     let lastError: unknown = null;
     try {
       await this.opts.beforeSync?.();
+      if (this.wipeIfDisposed()) return;
       const result = await this.opts.engine.sync();
       if (!result.ok) lastError = result.error ?? new Error('Sync failed');
     } catch (error) {
       lastError = error;
     }
-    // dispose() may have run while we awaited.
-    if (this.isDisposed()) return;
+    if (this.wipeIfDisposed()) return;
     this.setStatus({ syncing: false, lastError });
     await this.refreshPending();
   }
@@ -114,6 +114,16 @@ export class SyncSession {
 
   private isDisposed(): boolean {
     return this.disposed;
+  }
+
+  /**
+   * dispose() may have run while we awaited, and an in-flight key refresh may
+   * have added keys after it wiped the keyring. Wipe again; true if disposed.
+   */
+  private wipeIfDisposed(): boolean {
+    if (!this.isDisposed()) return false;
+    this.opts.keyring.clear();
+    return true;
   }
 
   // --- triggers ------------------------------------------------------------

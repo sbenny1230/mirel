@@ -155,13 +155,14 @@ describe('fetchSealedSpaceKeys', () => {
   }
 
   it("reads the user's rows from space_keys", async () => {
-    const fake = client({ data: [{ space_id: 'a', key_version: 2, sealed_key: 'c2VhbGVk' }], error: null });
+    const sealed = Buffer.from('sealed').toString('base64');
+    const fake = client({ data: [{ space_id: 'a', key_version: 2, sealed_key: sealed }], error: null });
 
     const rows = await fetchSealedSpaceKeys(fake as never, USER);
 
     expect(fake.from).toHaveBeenCalledWith('space_keys');
     expect(fake.query.eq).toHaveBeenCalledWith('user_id', USER);
-    expect(rows).toEqual([{ spaceId: 'a', keyVersion: 2, sealed: 'c2VhbGVk' }]);
+    expect(rows).toEqual([{ spaceId: 'a', keyVersion: 2, sealed }]);
   });
 
   it('throws the Supabase error', async () => {
