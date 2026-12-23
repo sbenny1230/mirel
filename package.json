@@ -163,6 +163,15 @@
     },
     "typed-rest-client": {
       "qs": "^6.16.1"
+    },
+    "simple-plist": {
+      "plist": "^5.0.1"
+    },
+    "jsdom": {
+      "parse5": "^8.1.1"
+    },
+    "@types/jsdom": {
+      "parse5": "^8.1.1"
     }
   }
 }
