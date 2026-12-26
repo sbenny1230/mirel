@@ -10,6 +10,19 @@ const IS_DEV = process.env.APP_VARIANT === 'development';
 
 const BUNDLE_ID = IS_DEV ? 'app.mirel.dev' : 'app.mirel';
 
+/**
+ * Google sign-in on iOS needs the reversed iOS client ID as a URL scheme.
+ * "123-abc.apps.googleusercontent.com" becomes
+ * "com.googleusercontent.apps.123-abc". Without the client ID, the Google
+ * plugin is left out (it refuses to run without a scheme) and the app hides
+ * the Google button on iOS. Android only needs the web client ID, at runtime.
+ */
+const GOOGLE_IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID?.trim();
+const GOOGLE_CLIENT_SUFFIX = '.apps.googleusercontent.com';
+const googleIosUrlScheme = GOOGLE_IOS_CLIENT_ID?.endsWith(GOOGLE_CLIENT_SUFFIX)
+  ? `com.googleusercontent.apps.${GOOGLE_IOS_CLIENT_ID.slice(0, -GOOGLE_CLIENT_SUFFIX.length)}`
+  : undefined;
+
 const config: ExpoConfig = {
   name: IS_DEV ? 'Mirel (Dev)' : 'Mirel',
   slug: 'mirel',
@@ -21,6 +34,8 @@ const config: ExpoConfig = {
   ios: {
     bundleIdentifier: BUNDLE_ID,
     icon: './assets/expo.icon',
+    // The Sign in with Apple capability. EAS Build turns it on for the app ID.
+    usesAppleSignIn: true,
   },
   android: {
     package: BUNDLE_ID,
@@ -58,6 +73,10 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'react-native-libsodium',
     'expo-web-browser',
+    'expo-apple-authentication',
+    ...(googleIosUrlScheme
+      ? [['react-native-nitro-google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, object]]
+      : []),
     // EAS Observe. Collection starts as granted; Observe.setConsent() turns it
     // off at runtime (to be exposed in Settings).
     ['expo-observe', { consent: 'granted' }],
