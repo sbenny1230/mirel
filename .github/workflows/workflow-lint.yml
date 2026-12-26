@@ -4,7 +4,9 @@
 # - zizmor: security problems such as template injection, unpinned actions,
 #   persisted credentials and dangerous triggers.
 #
-# Runs only when something under .github/ changes.
+# Runs on every pull request, so both jobs can be required status checks on
+# `main` (a required check that doesn't run would block the PR forever). On
+# pushes to main it runs only when something under .github/ changes.
 
 name: Workflow lint
 
@@ -13,7 +15,6 @@ on:
     branches: [main]
     paths: ['.github/**']
   pull_request:
-    paths: ['.github/**']
 
 concurrency:
   group: workflow-lint-${{ github.ref }}
