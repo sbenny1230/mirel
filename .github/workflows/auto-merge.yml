@@ -1,0 +1,117 @@
+# Merges routine dependency fixes on its own once every required check passes.
+# The owner reviews everything else (UI changes and new features) first.
+#
+# For a qualifying PR this turns on GitHub auto-merge (squash). GitHub then
+# merges it only after every required status check on `main` is green, so CI
+# (typecheck, lint, tests, expo-doctor, npm audit, dependency review, Semgrep,
+# CodeQL, SonarCloud, pgTAP) is the review.
+#
+# Two kinds of PR qualify:
+# 1. Dependabot minor and patch updates, including security updates. Major
+#    updates are left open for a human, because they can need code or Expo
+#    SDK changes.
+# 2. Dependency-only fixes from this repository's own branches, such as the
+#    nightly `fix/main-*` PRs that patch a security advisory. A PR qualifies
+#    only if it changes nothing but package.json and package-lock.json, and
+#    in package.json only changes versions in dependencies/devDependencies or
+#    the overrides block. Adding or removing a dependency, or touching
+#    scripts or any other file, needs the owner's review. If a later push
+#    stops a PR qualifying, auto-merge is turned off again.
+#
+# Needs these repository settings:
+# - "Allow auto-merge" turned on
+# - branch protection on `main` that requires the CI checks; without it,
+#   auto-merge would merge at once instead of waiting for CI
+
+name: Auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  dependabot:
+    name: Auto-merge Dependabot updates
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to merge
+      pull-requests: write # needed to turn auto-merge on or off
+    steps:
+      - name: Read update metadata
+        id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ github.token }}
+
+      - name: Enable auto-merge for minor and patch updates
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Leave major updates for review
+        if: steps.meta.outputs.update-type == 'version-update:semver-major'
+        run: echo "Major update; not auto-merging."
+
+  dependency-fix:
+    name: Auto-merge dependency-only fixes
+    # Same-repository branches only: fork PRs get a read-only token anyway.
+    if: >-
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to merge
+      pull-requests: write # needed to turn auto-merge on or off
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      CHANGED_FILES: ${{ github.event.pull_request.changed_files }}
+    steps:
+      - name: Check the PR only changes dependency versions
+        id: check
+        run: |
+          set -euo pipefail
+          reason=""
+          files=$(gh api "repos/$REPO/pulls/$PR_NUMBER/files?per_page=100" --jq '.[].filename' | sort)
+          if [ "$CHANGED_FILES" -gt 2 ] || [ -z "$files" ]; then
+            reason="it changes more than package.json and package-lock.json"
+          elif printf '%s\n' "$files" | grep -qvxE 'package\.json|package-lock\.json'; then
+            reason="it changes files other than package.json and package-lock.json"
+          elif printf '%s\n' "$files" | grep -qx 'package.json'; then
+            merge_base=$(gh api "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" --jq '.merge_base_commit.sha')
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/package.json?ref=$merge_base" > "$RUNNER_TEMP/base.json"
+            gh api -H 'Accept: application/vnd.github.raw' "repos/$REPO/contents/package.json?ref=$HEAD_SHA" > "$RUNNER_TEMP/head.json"
+            # Everything except dependency versions and overrides must match,
+            # and the set of dependency names must not change.
+            shape='{rest: del(.dependencies, .devDependencies, .overrides), deps: ((.dependencies // {}) | keys), devDeps: ((.devDependencies // {}) | keys)}'
+            if ! diff <(jq -S "$shape" "$RUNNER_TEMP/base.json") <(jq -S "$shape" "$RUNNER_TEMP/head.json") > /dev/null; then
+              reason="package.json changes more than dependency versions and overrides"
+            fi
+          fi
+          if [ -z "$reason" ]; then
+            echo "qualifies=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "qualifies=false" >> "$GITHUB_OUTPUT"
+            echo "Not auto-merging: $reason."
+          fi
+
+      - name: Enable auto-merge
+        if: steps.check.outputs.qualifies == 'true'
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Turn auto-merge off if it was on
+        if: steps.check.outputs.qualifies == 'false'
+        run: |
+          if [ "$(gh pr view "$PR_URL" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            gh pr merge --disable-auto "$PR_URL"
+          fi
