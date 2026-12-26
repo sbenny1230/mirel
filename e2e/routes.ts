@@ -14,13 +14,30 @@ export interface E2ERoute {
   heading: string;
   /** Browser tab title, set with <Head> from expo-router/head (WCAG 2.4.2). */
   title: string;
+  /** Open it as a signed-in user with no vault yet, or a locked one. Default: signed out. */
+  user?: 'no-vault' | 'locked';
 }
 
-// The E2E build has no signed-in user (see supabase-mock.ts), so protected
-// screens show the sign-in screen they redirect to.
+// By default nobody is signed in, so screens in (app) show the sign-in screen
+// they redirect to. vault.spec.ts covers them with an unlocked vault.
 export const ROUTES: readonly E2ERoute[] = [
-  { file: 'index.tsx', path: '/', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  { file: '(app)/index.tsx', path: '/', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
   { file: 'sign-in.tsx', path: '/sign-in', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
+  {
+    file: 'create-vault.tsx',
+    path: '/create-vault',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
+    user: 'no-vault',
+  },
+  { file: 'unlock.tsx', path: '/unlock', heading: 'Unlock Mirel', title: 'Unlock Mirel · Mirel', user: 'locked' },
+  {
+    file: 'recover.tsx',
+    path: '/recover',
+    heading: 'Use your recovery code',
+    title: 'Use your recovery code · Mirel',
+    user: 'locked',
+  },
 ];
