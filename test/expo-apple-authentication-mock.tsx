@@ -15,10 +15,10 @@ export const signInAsync = jest.fn();
 export function AppleAuthenticationButton({
   buttonStyle,
   onPress,
-}: {
+}: Readonly<{
   buttonStyle: string;
   onPress: PressableProps['onPress'];
-}) {
+}>) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Continue with Apple" onPress={onPress}>
       <Text>{buttonStyle}</Text>

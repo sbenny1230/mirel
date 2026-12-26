@@ -7,9 +7,12 @@ import { renderRouter } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
-import HomeScreen from '@/app/index';
+import AppLayout from '@/app/(app)/_layout';
+import HomeScreen from '@/app/(app)/index';
+import UnlockScreen from '@/app/unlock';
 
 import { createFakeAuth, fakeSession, type FakeAuth } from '../../../test/fake-auth';
+import { createFakeBackend, createTestVault, type FakeBackend } from '../../../test/fake-vault';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
@@ -26,6 +29,18 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
+jest.mock('expo-sqlite/localStorage/install', () => ({}));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'space-1' }));
+
+// The vault runs for real against an in-memory server.
+const mockBackend: { current: FakeBackend | null } = { current: null };
+jest.mock('@/lib/vault/backend', () => ({ createSupabaseVaultBackend: () => mockBackend.current }));
+
+const mockDispose = jest.fn();
+jest.mock('@/lib/sync/app-session', () => ({
+  openAppSyncSession: () => Promise.resolve({ start: () => Promise.resolve(), dispose: mockDispose }),
+}));
+
 // The root layout needs a real router, so it renders through Expo Router's
 // test renderer instead of renderWithProviders. ObserveRoot.wrap returns a
 // component type the router's stubs don't accept, so render it from a plain
@@ -33,10 +48,39 @@ jest.mock('@/lib/supabase', () => ({
 const Layout = () => <RootLayout />;
 const SignInStub = () => <Text accessibilityRole="header">Sign in</Text>;
 
-function useFakeAuth(options?: Parameters<typeof createFakeAuth>[0]) {
+function setUpAuth(options?: Parameters<typeof createFakeAuth>[0]) {
   const fake = createFakeAuth(options);
   mockAuth.current = fake.auth;
   return fake;
+}
+
+const PHRASE = 'correct horse battery';
+
+/** The app's routes, with stubs for screens tested elsewhere. */
+const routes = {
+  _layout: Layout,
+  '(app)/_layout': AppLayout,
+  '(app)/index': HomeScreen,
+  'sign-in': SignInStub,
+  'create-vault': () => <Text accessibilityRole="header">Create vault</Text>,
+  unlock: UnlockScreen,
+  recover: () => <Text accessibilityRole="header">Recover</Text>,
+};
+
+/** Signed in on a new device, with a vault made elsewhere. */
+async function setUpExistingVault() {
+  const backend = createFakeBackend();
+  mockBackend.current = backend;
+  const { controller } = createTestVault(backend);
+  await controller.start();
+  await controller.finishCreate(await controller.create(PHRASE));
+  return backend;
+}
+
+async function unlock() {
+  const user = userEvent.setup();
+  await user.type(await screen.findByLabelText('Passphrase'), PHRASE);
+  await user.press(screen.getByRole('button', { name: 'Unlock' }));
 }
 
 describe('RootLayout', () => {
@@ -48,7 +92,8 @@ describe('RootLayout', () => {
       .filter(
         (file) => file.endsWith('.tsx') && !path.basename(file).startsWith('_') && !path.basename(file).startsWith('+'),
       )
-      .map((file) => file.replace(/\.tsx$/, ''));
+      // The layout guards the whole (app) folder at once.
+      .map((file) => (file.startsWith('(app)/') ? '(app)' : file.replace(/\.tsx$/, '')));
 
     expect(screens).toContain('sign-in');
     expect(screens.filter((name) => !layout.includes(`<Stack.Screen name="${name}"`))).toEqual([]);
@@ -57,44 +102,53 @@ describe('RootLayout', () => {
   it('shows a loading indicator until the stored session is restored, then hides the splash screen', async () => {
     const hide = jest.mocked(SplashScreen.hide);
     hide.mockClear();
-    const fake = useFakeAuth({ restores: false });
-    await renderRouter({ _layout: Layout, index: HomeScreen, 'sign-in': SignInStub });
-
+    const fake = setUpAuth({ restores: false });
+    await renderRouter(routes);
     expect(screen.getByLabelText('Loading')).toBeOnTheScreen();
     expect(hide).not.toHaveBeenCalled();
 
-    await fake.emit('INITIAL_SESSION', null);
-
+    await fake.emit('SIGNED_OUT', null);
     expect(screen.getByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
     expect(hide).toHaveBeenCalled();
   });
 
-  it('sends signed-out people to sign in', async () => {
-    useFakeAuth();
-    await renderRouter({ _layout: Layout, index: HomeScreen, 'sign-in': SignInStub });
-
+  it('sends signed-out people to sign in, whatever they open', async () => {
+    setUpAuth();
+    await renderRouter(routes, { initialUrl: '/unlock' });
     expect(await screen.findByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/sign-in');
   });
 
-  it('shows the home screen to signed-in people, and never the sign-in screen', async () => {
-    useFakeAuth({ initial: fakeSession() });
-    await renderRouter({ _layout: Layout, index: HomeScreen, 'sign-in': SignInStub }, { initialUrl: '/sign-in' });
-
-    expect(await screen.findByRole('header', { name: 'Mirel' })).toBeOnTheScreen();
-    expect(screen).toHavePathname('/');
+  it('sends signed-in people without a vault to create one', async () => {
+    mockBackend.current = createFakeBackend();
+    setUpAuth({ initial: fakeSession() });
+    await renderRouter(routes);
+    expect(await screen.findByRole('header', { name: 'Create vault' })).toBeOnTheScreen();
   });
 
-  it('moves between the two as people sign in and out', async () => {
-    const fake = useFakeAuth();
-    await renderRouter({ _layout: Layout, index: HomeScreen, 'sign-in': SignInStub });
-    expect(await screen.findByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
-
-    await fake.emit('SIGNED_IN', fakeSession());
+  it('asks for the passphrase, then opens the app; signing out closes it and stops sync', async () => {
+    await setUpExistingVault();
+    const fake = setUpAuth({ initial: fakeSession() });
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByRole('header', { name: 'Unlock Mirel' })).toBeOnTheScreen();
+    await unlock();
     expect(await screen.findByRole('header', { name: 'Mirel' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/');
 
+    mockDispose.mockClear();
     await fake.emit('SIGNED_OUT', null);
     expect(await screen.findByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
+    expect(mockDispose).toHaveBeenCalledTimes(1);
+  });
+
+  it('explains when a new device is offline, and tries again', async () => {
+    const backend = await setUpExistingVault();
+    backend.fetchBundle.mockRejectedValueOnce(new Error('offline'));
+    setUpAuth({ initial: fakeSession() });
+    await renderRouter(routes);
+    expect(await screen.findByRole('header', { name: "Can't reach Mirel" })).toBeOnTheScreen();
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByRole('header', { name: 'Unlock Mirel' })).toBeOnTheScreen();
   });
 
   describe('when a screen crashes', () => {
@@ -116,8 +170,8 @@ describe('RootLayout', () => {
 
     it('shows the retry screen, and recovers on retry', async () => {
       const user = userEvent.setup();
-      useFakeAuth({ initial: fakeSession() });
-      await renderRouter({ _layout: Layout, index: FlakyScreen, 'sign-in': SignInStub });
+      setUpAuth();
+      await renderRouter({ ...routes, 'sign-in': FlakyScreen });
 
       expect(await screen.findByRole('header', { name: 'Something went wrong' })).toBeOnTheScreen();
 

@@ -5,7 +5,7 @@ import { AccessibilityInfo, ActivityIndicator, Platform, ScrollView, StyleSheet,
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppleSignInButton } from '@/components/apple-sign-in-button';
-import { SignInButton } from '@/components/sign-in-button';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -85,7 +85,7 @@ export default function SignInScreen() {
               <AppleSignInButton onPress={() => void start('apple')} disabled={busy !== null} busy={busy === 'apple'} />
             )}
             {providers.includes('google') && (
-              <SignInButton
+              <Button
                 label="Continue with Google"
                 onPress={() => void start('google')}
                 disabled={busy !== null}
