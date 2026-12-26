@@ -3,9 +3,9 @@ import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import { createFakeAuth, fakeSession, memoryStorage } from '../../../../test/fake-auth';
 import { watchSession, type SessionState } from '../session';
 
-const KEY = 'mirel/last-user-id';
+const LAST_USER = 'mirel/last-user-id';
 
-const fakeStorage = (lastUser?: string) => memoryStorage(lastUser ? [[KEY, lastUser]] : []);
+const fakeStorage = (lastUser?: string) => memoryStorage(lastUser ? [[LAST_USER, lastUser]] : []);
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 const offline = { data: { session: null }, error: new AuthRetryableFetchError('offline', 0) } as never;
@@ -22,11 +22,11 @@ describe('watchSession', () => {
     const { states, storage } = watch(fake);
     await flush();
     expect(states).toEqual([{ status: 'signed-in', userId: 'u1' }]);
-    expect(storage.getItem(KEY)).toBe('u1');
+    expect(storage.getItem(LAST_USER)).toBe('u1');
 
     await fake.emit('SIGNED_OUT', null);
     expect(states.at(-1)).toEqual({ status: 'signed-out' });
-    expect(storage.getItem(KEY)).toBeNull();
+    expect(storage.getItem(LAST_USER)).toBeNull();
   });
 
   it('opens straight away for the last user, and keeps them signed in while offline', async () => {
@@ -44,7 +44,7 @@ describe('watchSession', () => {
     await flush();
 
     expect(states.at(-1)).toEqual({ status: 'signed-out' });
-    expect(storage.getItem(KEY)).toBeNull();
+    expect(storage.getItem(LAST_USER)).toBeNull();
   });
 
   it('is signed out when offline with nobody remembered', async () => {
