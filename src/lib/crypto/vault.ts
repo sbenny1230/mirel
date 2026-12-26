@@ -1,4 +1,4 @@
-import { decryptBytes, encryptBytes } from './aead';
+import { decryptBytes, decryptJson, encryptBytes, encryptJson } from './aead';
 import { concatBytes, fromBase64, toBase64, utf8Encode, wipe } from './encoding';
 import type { Sodium } from './sodium';
 
@@ -8,7 +8,8 @@ import type { Sodium } from './sodium';
  *   masterKey (random, 32 bytes)
  *     ├─ wrapped by Argon2id(passphrase)   → so the user can unlock on any device
  *     ├─ wrapped by hash(recovery code)    → so a forgotten passphrase isn't fatal
- *     └─ encrypts the identity private key (X25519) used to receive space keys
+ *     ├─ encrypts the identity private key (X25519) used to receive space keys
+ *     └─ encrypts the personal space's id and key, so the server can't pick them
  *
  * Only the VaultBundle (all ciphertext + public key + KDF params) is stored on
  * the server. Changing the passphrase re-wraps the master key only.
@@ -27,14 +28,23 @@ export interface VaultBundle {
   /** base64 X25519 public key — shareable, used by others to send you space keys. */
   publicKey: string;
   encryptedPrivateKey: string;
+  encryptedPersonalSpace: string;
   passphrase: { kdf: KdfParams; wrappedMasterKey: string };
   recovery: { wrappedMasterKey: string };
+}
+
+/** The user's private "My people" space. Made with the vault, before the server hears of it. */
+export interface PersonalSpace {
+  id: string;
+  /** Version 1 of the space key. */
+  key: Uint8Array;
 }
 
 export interface UnlockedVault {
   masterKey: Uint8Array;
   publicKey: Uint8Array;
   privateKey: Uint8Array;
+  personalSpace: PersonalSpace;
 }
 
 /**
@@ -69,6 +79,8 @@ export async function createVault(
   const masterKey = sodium.randombytes_buf(KEY_BYTES);
   const { publicKey, privateKey } = sodium.crypto_box_keypair();
 
+  const personalSpace = { id: randomUuid(sodium), key: sodium.randombytes_buf(KEY_BYTES) };
+
   const recoveryBytes = sodium.randombytes_buf(RECOVERY_CODE_BYTES);
   const recoveryCode = formatRecoveryCode(recoveryBytes);
 
@@ -78,13 +90,19 @@ export async function createVault(
     version: 1,
     publicKey: toBase64(publicKey),
     encryptedPrivateKey: encryptBytes(sodium, masterKey, privateKey, ctx(userId, 'private-key')),
+    encryptedPersonalSpace: encryptJson(
+      sodium,
+      masterKey,
+      { id: personalSpace.id, key: toBase64(personalSpace.key) },
+      ctx(userId, 'personal-space'),
+    ),
     passphrase: passphraseSlot,
     recovery: { wrappedMasterKey: encryptBytes(sodium, recoveryKey, masterKey, ctx(userId, 'mk/recovery')) },
   };
   wipe(recoveryKey);
   wipe(recoveryBytes);
 
-  return { bundle, recoveryCode, vault: { masterKey, publicKey, privateKey } };
+  return { bundle, recoveryCode, vault: { masterKey, publicKey, privateKey, personalSpace } };
 }
 
 export function unlockWithPassphrase(
@@ -145,6 +163,7 @@ export function changePassphrase(
 export function lockVault(vault: UnlockedVault): void {
   wipe(vault.masterKey);
   wipe(vault.privateKey);
+  wipe(vault.personalSpace.key);
 }
 
 // --- recovery code -------------------------------------------------------
@@ -166,9 +185,14 @@ export function formatRecoveryCode(bytes: Uint8Array): string {
   return (out.match(/.{1,4}/g) ?? []).join('-');
 }
 
-/** Lenient parse: ignores case, spaces and dashes; maps O→0 and I/L→1. */
+/** Forgives how people type codes: ignores case, spaces and dashes; maps O→0 and I/L→1. */
+export function normalizeRecoveryCode(code: string): string {
+  return code.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+}
+
+/** Lenient parse; see `normalizeRecoveryCode`. Null if it can't be a recovery code. */
 export function parseRecoveryCode(code: string): Uint8Array | null {
-  const clean = code.toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+  const clean = normalizeRecoveryCode(code);
   if (clean.length !== Math.ceil((RECOVERY_CODE_BYTES * 8) / 5)) return null;
   const out = new Uint8Array(RECOVERY_CODE_BYTES);
   let bits = 0;
@@ -237,8 +261,49 @@ function unwrap(sodium: Sodium, key: Uint8Array, sealed: string, context: string
 }
 
 function openWithMasterKey(sodium: Sodium, userId: string, bundle: VaultBundle, masterKey: Uint8Array): UnlockedVault {
-  const privateKey = decryptBytes(sodium, masterKey, bundle.encryptedPrivateKey, ctx(userId, 'private-key'));
-  return { masterKey, privateKey, publicKey: fromBase64(bundle.publicKey) };
+  let privateKey: Uint8Array | undefined;
+  try {
+    privateKey = decryptBytes(sodium, masterKey, bundle.encryptedPrivateKey, ctx(userId, 'private-key'));
+    const publicKey = fromBase64(bundle.publicKey);
+    assertKeyPair(sodium, publicKey, privateKey);
+    const personalSpace = openPersonalSpace(sodium, userId, bundle, masterKey);
+    return { masterKey, privateKey, publicKey, personalSpace };
+  } catch {
+    wipe(masterKey);
+    if (privateKey) wipe(privateKey);
+    // The passphrase was right, so the bundle itself was changed or damaged.
+    throw new Error('The vault has been damaged or tampered with');
+  }
+}
+
+/**
+ * The public key is the one part of the bundle that isn't encrypted, so the
+ * server could swap in its own and read whatever we seal to it. Check that
+ * our private key opens what the public key seals.
+ */
+function assertKeyPair(sodium: Sodium, publicKey: Uint8Array, privateKey: Uint8Array): void {
+  const probe = sodium.randombytes_buf(KEY_BYTES);
+  const opened = sodium.crypto_box_seal_open(sodium.crypto_box_seal(probe, publicKey), publicKey, privateKey);
+  if (toBase64(opened) !== toBase64(probe)) throw new Error('Key pair mismatch');
+}
+
+function openPersonalSpace(sodium: Sodium, userId: string, bundle: VaultBundle, masterKey: Uint8Array): PersonalSpace {
+  const context = ctx(userId, 'personal-space');
+  // Written by createVault and authenticated by the master key, so the shape can be trusted.
+  const { id, key } = decryptJson(sodium, masterKey, bundle.encryptedPersonalSpace, context) as {
+    id: string;
+    key: string;
+  };
+  return { id, key: fromBase64(key) };
+}
+
+/** A random (version 4) UUID. */
+function randomUuid(sodium: Sodium): string {
+  const bytes = sodium.randombytes_buf(16);
+  bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
+  bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
 }
 
 function assertPassphrase(passphrase: string): void {
