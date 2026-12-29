@@ -197,7 +197,10 @@ describe('SyncEngine', () => {
       deviceId: 'phone',
       generateId: () => 'x',
     });
+    // Until init has read the store, an empty list means "not loaded yet".
+    expect(restarted.isLoaded).toBe(false);
     await restarted.init();
+    expect(restarted.isLoaded).toBe(true);
     expect(restarted.get(id)?.fields).toEqual({ name: 'Grandad' });
     expect(await restarted.pendingCount()).toBe(1);
   });

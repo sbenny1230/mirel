@@ -60,6 +60,8 @@ export class SyncEngine {
   /** Serialises local writes so read-modify-write of a record is atomic. */
   private writeQueue: Promise<unknown> = Promise.resolve();
 
+  private loaded = false;
+
   constructor(private readonly opts: SyncEngineOptions) {
     this.clock = new HybridLogicalClock(opts.deviceId, opts.now);
   }
@@ -71,7 +73,16 @@ export class SyncEngine {
     this.payloads.clear();
     this.locked.clear();
     for (const record of await this.opts.store.getAll()) this.loadIntoMemory(record);
+    this.loaded = true;
     this.emit();
+  }
+
+  /**
+   * Whether `init` has read the local store. Until then `list` is empty
+   * because nothing is loaded yet, not because there are no records.
+   */
+  get isLoaded(): boolean {
+    return this.loaded;
   }
 
   /** Re-attempt decryption, e.g. after new space keys arrive. */
