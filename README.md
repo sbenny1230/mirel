@@ -53,6 +53,33 @@ build**, not Expo Go: `npx expo run:android`, or
    Expo dashboard or with `npx eas env:set`. Never put the secret/service-role
    key in the app.
 
+### Sign-in setup (Apple and Google)
+
+The code is in [`src/lib/auth`](src/lib/auth). iOS and Android use the
+provider's native sheet, so they need a development build, not Expo Go. Web
+uses a full-page redirect that comes back to `/auth/callback`.
+
+| EAS environment variable           | Value                        | Without it                                      |
+| ---------------------------------- | ---------------------------- | ----------------------------------------------- |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | Google OAuth client, **Web** | No Google button on iOS or Android              |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | Google OAuth client, **iOS** | No Google button on iOS; rebuild after a change |
+
+These IDs are public, not secrets. A development build logs a warning for
+each one that's missing.
+
+1. In Google Cloud, create OAuth clients for Web, iOS (bundle IDs `app.mirel`
+   and `app.mirel.dev`) and Android (the same package names, plus each signing
+   key's SHA-1).
+2. In Supabase, under Authentication > Providers, turn on Google and list the
+   web and iOS client IDs. Turn on Apple and list both bundle IDs, plus the
+   Services ID and secret that the web redirect needs. Leave "Skip nonce
+   checks" off: the app sends a nonce with every native sign-in.
+3. In Supabase, under Authentication > Providers, turn **off** Email. Mirel
+   doesn't use it, and leaving it on could let someone register a password for
+   another person's address before they first sign in.
+4. In Supabase, under Authentication > URL Configuration, allow
+   `https://<your web host>/auth/callback` as a redirect URL.
+
 ### Email reminders
 
 Opt-in reminder emails are generic ("You have a reminder in Mirel. Open the

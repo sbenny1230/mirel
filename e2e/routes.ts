@@ -16,4 +16,11 @@ export interface E2ERoute {
   title: string;
 }
 
-export const ROUTES: readonly E2ERoute[] = [{ file: 'index.tsx', path: '/', heading: 'Mirel', title: 'Mirel' }];
+// The E2E build has no signed-in user (see supabase-mock.ts), so protected
+// screens show the sign-in screen they redirect to.
+export const ROUTES: readonly E2ERoute[] = [
+  { file: 'index.tsx', path: '/', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  { file: 'sign-in.tsx', path: '/sign-in', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  // Without a `code` the callback can't finish, so it shows its error state.
+  { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
+];

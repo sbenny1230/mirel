@@ -13,6 +13,8 @@ const light = {
   backgroundElement: '#F0F0F3',
   backgroundSelected: '#E0E1E6',
   textSecondary: '#60646C',
+  /** Error text. 6.5:1 on background, 5.7:1 on backgroundElement. */
+  error: '#B3261E',
 } as const;
 
 export const Colors = {
@@ -24,6 +26,8 @@ export const Colors = {
     backgroundElement: '#212225',
     backgroundSelected: '#2E3135',
     textSecondary: '#B0B4BA',
+    /** Error text. 12.3:1 on background, 9.3:1 on backgroundElement. */
+    error: '#F2B8B5',
   } as const satisfies Record<keyof typeof light, string>,
 };
 
