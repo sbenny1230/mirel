@@ -6,9 +6,9 @@ import { mockSignedInUser } from './supabase-mock';
 const PHRASE = 'correct horse battery';
 const NEW_PHRASE = 'a different long phrase';
 
-/** Home, with the address settled: the router steps back through history first. */
+/** Home (the people list), with the address settled: the router steps back through history first. */
 async function expectHome(page: Page) {
-  await expect(page.getByRole('heading', { name: 'Mirel', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   await expect(page).toHaveURL('/');
 }
 

@@ -22,6 +22,19 @@ export interface E2ERoute {
 // they redirect to. vault.spec.ts covers them with an unlocked vault.
 export const ROUTES: readonly E2ERoute[] = [
   { file: '(app)/index.tsx', path: '/', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  { file: '(app)/person/new.tsx', path: '/person/new', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  {
+    file: '(app)/person/[id]/index.tsx',
+    path: '/person/e2e-person',
+    heading: 'Sign in to Mirel',
+    title: 'Sign in · Mirel',
+  },
+  {
+    file: '(app)/person/[id]/edit.tsx',
+    path: '/person/e2e-person/edit',
+    heading: 'Sign in to Mirel',
+    title: 'Sign in · Mirel',
+  },
   { file: 'sign-in.tsx', path: '/sign-in', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
