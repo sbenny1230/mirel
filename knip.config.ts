@@ -6,11 +6,6 @@ const config: KnipConfig = {
     'src/lib/*/index.ts',
     'src/lib/supabase.ts',
     'src/lib/sync/sqlite-store.ts',
-    // Sync provider, hooks and status indicator (sc-39). The vault unlock screen
-    // (sc-38) mounts the provider; remove these once a route imports them.
-    'src/components/sync-provider.tsx',
-    'src/components/sync-status.tsx',
-    'src/hooks/use-sync.ts',
     'test/**/*.ts',
     // Supabase Edge Functions (Deno), deployed with `supabase functions deploy`.
     'supabase/functions/*/index.ts',

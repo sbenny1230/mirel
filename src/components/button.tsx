@@ -4,25 +4,29 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-export interface SignInButtonProps {
+export interface ButtonProps {
   label: string;
   onPress: () => void;
+  /** `primary` is text colour on background colour, inverted, for maximum contrast. */
+  variant?: 'primary' | 'secondary';
   disabled?: boolean;
   busy?: boolean;
 }
 
-/** A full-width primary button: text colour on background colour, inverted, for maximum contrast. */
-export function SignInButton({ label, onPress, disabled = false, busy = false }: Readonly<SignInButtonProps>) {
+/** A full-width button. */
+export function Button({ label, onPress, variant = 'primary', disabled = false, busy = false }: Readonly<ButtonProps>) {
   const theme = useTheme();
+  const [background, text] =
+    variant === 'primary' ? [theme.text, theme.background] : [theme.backgroundSelected, theme.text];
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled, busy }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: theme.text, opacity: pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.button, { backgroundColor: background, opacity: pressed ? 0.85 : 1 }]}
     >
-      <ThemedText style={[styles.label, { color: theme.background }]}>{label}</ThemedText>
+      <ThemedText style={[styles.label, { color: text }]}>{label}</ThemedText>
     </Pressable>
   );
 }

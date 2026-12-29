@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { SignInButton } from '@/components/sign-in-button';
+import { Button } from '@/components/button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -26,6 +26,7 @@ export default function AuthCallbackScreen() {
   const exchanged = useRef<string | null>(null);
 
   useEffect(() => {
+    if (state.status === 'signed-in') return;
     if (typeof code !== 'string' || code === '' || exchanged.current === code) return;
     exchanged.current = code;
     auth.exchangeCodeForSession(code).then(
@@ -36,7 +37,7 @@ export default function AuthCallbackScreen() {
         setFailed(true);
       },
     );
-  }, [auth, code]);
+  }, [auth, code, state.status]);
 
   if (state.status === 'signed-in') return <Redirect href="/" />;
 
@@ -54,7 +55,7 @@ export default function AuthCallbackScreen() {
             <ThemedText accessibilityLiveRegion="polite">
               The sign-in link has expired or was already used. Please try again.
             </ThemedText>
-            <SignInButton
+            <Button
               label="Back to sign in"
               onPress={() => {
                 router.replace('/sign-in');

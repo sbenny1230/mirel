@@ -1,7 +1,7 @@
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 
-import { expect, test } from './fixtures';
+import { expect, openRoute, test } from './fixtures';
 import { ROUTES } from './routes';
 
 /** Route files under src/app/, skipping layouts and special +files. */
@@ -31,7 +31,7 @@ test('the app loads with no console errors', async ({ page, consoleErrors }) => 
 
 for (const route of ROUTES) {
   test(`${route.path} renders its screen`, async ({ page, consoleErrors }) => {
-    await page.goto(route.path);
+    await openRoute(page, route);
     await expect(page.getByRole('heading', { name: route.heading })).toBeVisible();
     await expect(page).toHaveTitle(route.title);
     await page.waitForLoadState('networkidle');

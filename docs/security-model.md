@@ -20,7 +20,8 @@ the device.
 passphrase ──Argon2id(64 MiB, 3 passes, random salt)──► wraps ─┐
 recovery code (160-bit random) ──BLAKE2b──────────────► wraps ─┼─► master key (random)
                                                                 │        │
-                                                                │        └─ encrypts ─► X25519 identity private key
+                                                                │        ├─ encrypts ─► X25519 identity private key
+                                                                │        └─ encrypts ─► personal space id + key
 space key (random, per space + version) ──sealed box──► each member's identity public key
 records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──► ciphertext
 ```
@@ -36,6 +37,28 @@ records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──
 - **Passphrase change** re-wraps the master key only. **Recovery** uses the
   recovery code. If a user loses both, their data is unrecoverable. That is
   the point, and onboarding must say so clearly.
+
+## Vault on the device
+
+- Code: [`src/lib/vault`](../src/lib/vault). The vault is locked on every
+  cold launch. Once unlocked, its keys stay in memory until the app closes or
+  the user signs out, and are then wiped.
+- The device caches the vault bundle and the personal space's id, so
+  unlocking works offline. Both are ciphertext or routing metadata.
+- **An existing vault is never overwritten.** Creating one is an insert that
+  fails if a vault exists, and a device that has a cached vault never offers
+  to create another, whatever the server says. "Can't reach the server" is
+  never treated as "no vault".
+- The recovery code is shown once, during setup, and nothing is saved until
+  the user types two of its groups back. On Android it is marked sensitive
+  on the clipboard, and on Apple devices it isn't synced to other devices.
+- **The server can't choose keys.** The personal "My people" space's id and
+  key are made with the vault and stored in the bundle, encrypted with the
+  master key. Unlocking also checks that the bundle's public key matches the
+  private key, because that is the one part the server could change and
+  sealed keys go to it.
+- A bundle from the server replaces the copy on the device only after it has
+  opened, and never if it has a different public key.
 
 ## Sync
 

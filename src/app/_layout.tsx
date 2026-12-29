@@ -3,11 +3,18 @@ import { Observe, ObserveErrorBoundary, ObserveRoot } from 'expo-observe';
 import { useEffect } from 'react';
 import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
+import { Button } from '@/components/button';
 import { ErrorScreen } from '@/components/error-screen';
+import { FormScreen } from '@/components/form-screen';
 import { SessionProvider } from '@/components/session-provider';
+import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { VaultProvider } from '@/components/vault-provider';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { useVaultContext } from '@/hooks/use-vault';
+import type { SessionState } from '@/lib/auth';
+import type { VaultState } from '@/lib/vault';
 
 // EAS Observe: startup and per-route performance, unhandled JS errors and
 // native crashes from release builds. Must run before any screen mounts.
@@ -27,22 +34,53 @@ Observe.configure({
 // the sign-in screen doesn't flash for someone who is already signed in.
 void SplashScreen.preventAutoHideAsync();
 
+type Entry = 'sign-in' | 'create-vault' | 'unlock' | '(app)';
+
+/** The one place someone belongs right now, or null while that's being worked out. */
+function entryFor(session: SessionState, vault: VaultState): Entry | null {
+  if (session.status === 'loading') return null;
+  if (session.status === 'signed-out') return 'sign-in';
+  switch (vault.status) {
+    case 'none':
+      return 'create-vault';
+    case 'locked':
+      return 'unlock';
+    case 'unlocked':
+      return '(app)';
+    case 'loading':
+    case 'unavailable':
+      return null;
+  }
+}
+
 /**
- * Who can see what. Signed-out people only reach /sign-in; signed-in people
- * never see it. The web sign-in callback is open to both. The vault states
- * (create, unlock) will add their own guards here.
+ * Who can see what: signed out → sign-in; signed in with no vault → create
+ * one; vault locked → unlock or recover; unlocked → the app. The web sign-in
+ * callback is open to everyone. Screens that need the vault go in `(app)`.
  */
 function RootNavigator() {
-  const { state } = useSession();
+  const { state: session } = useSession();
+  const { state: vault, controller } = useVaultContext();
   const theme = useTheme();
-  const loading = state.status === 'loading';
+  const entry = entryFor(session, vault);
+  const unavailable = session.status === 'signed-in' && vault.status === 'unavailable';
+  const settled = entry !== null || unavailable;
 
   useEffect(() => {
-    if (!loading) SplashScreen.hide();
-  }, [loading]);
+    if (settled) SplashScreen.hide();
+  }, [settled]);
+
+  if (unavailable) {
+    return (
+      <FormScreen title="Can't reach Mirel">
+        <ThemedText>Connect to the internet to open your vault on this device for the first time.</ThemedText>
+        <Button label="Try again" onPress={() => void controller?.start()} />
+      </FormScreen>
+    );
+  }
 
   // Web has no native splash screen, so show a spinner for the moment it takes.
-  if (loading) {
+  if (!entry) {
     return (
       <ThemedView style={styles.loading}>
         <ActivityIndicator accessibilityLabel="Loading" color={theme.text} />
@@ -50,14 +88,20 @@ function RootNavigator() {
     );
   }
 
-  const signedIn = state.status === 'signed-in';
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn} redirectTo="sign-in">
-        <Stack.Screen name="index" />
+      <Stack.Protected guard={entry === '(app)'} redirectTo={entry}>
+        <Stack.Screen name="(app)" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={entry === 'sign-in'} redirectTo={entry}>
         <Stack.Screen name="sign-in" />
+      </Stack.Protected>
+      <Stack.Protected guard={entry === 'create-vault'} redirectTo={entry}>
+        <Stack.Screen name="create-vault" />
+      </Stack.Protected>
+      <Stack.Protected guard={entry === 'unlock'} redirectTo={entry}>
+        <Stack.Screen name="unlock" />
+        <Stack.Screen name="recover" />
       </Stack.Protected>
       <Stack.Screen name="auth/callback" />
     </Stack>
@@ -71,7 +115,9 @@ function RootLayout() {
       {/* Records render errors, then shows a retry screen instead of a blank app. */}
       <ObserveErrorBoundary fallback={({ resetError }) => <ErrorScreen onRetry={resetError} />}>
         <SessionProvider>
-          <RootNavigator />
+          <VaultProvider>
+            <RootNavigator />
+          </VaultProvider>
         </SessionProvider>
       </ObserveErrorBoundary>
     </ThemeProvider>

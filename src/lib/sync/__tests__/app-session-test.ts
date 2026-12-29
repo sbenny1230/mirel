@@ -143,6 +143,21 @@ describe('openAppSyncSession', () => {
   });
 });
 
+it('uses the vault key for the personal space, not one the server sends', async () => {
+  const { id } = vault.personalSpace;
+  const planted = sealSpaceKey(sodium, generateSpaceKey(sodium), id, 1, vault.publicKey);
+  mockSpaceKeys.mockResolvedValue({ data: [{ space_id: id, key_version: 1, sealed_key: planted }], error: null });
+  const add = jest.spyOn(MemoryKeyRing.prototype, 'add');
+
+  const session = await openAppSyncSession(USER, vault);
+
+  expect(add.mock.calls.filter(([spaceId]) => spaceId === id)).toEqual([[id, 1, vault.personalSpace.key]]);
+  session.dispose();
+  // Wiping the session's copy must not wipe the vault's.
+  expect(vault.personalSpace.key.some((byte) => byte !== 0)).toBe(true);
+  add.mockRestore();
+});
+
 describe('openAppSyncSession failures', () => {
   it('wipes opened space keys if the local database cannot be opened', async () => {
     serverHasKey();

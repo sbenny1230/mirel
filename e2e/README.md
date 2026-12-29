@@ -13,6 +13,9 @@ heading structure and landmarks.
   scan of every route against WCAG 2.2 AA (`wcag2a`, `wcag2aa`, `wcag21aa`,
   `wcag22aa`). `serious` and `critical` violations fail the test; `moderate`
   and `minor` ones are printed as warnings and added to the report.
+- `vault.spec.ts`: the whole vault journey with real encryption: create it,
+  reload and unlock, then recover it with the code. Checks that no passphrase
+  or recovery code is sent or stored.
 
 Each test runs twice, in the `light` and `dark` colour schemes.
 
@@ -41,6 +44,9 @@ The E2E build never talks to Supabase:
 - `supabase-mock.ts` intercepts every request with `page.route`: Supabase calls
   get fixture responses (no signed-in user, empty tables), and any other
   request that leaves the local server is blocked.
+
+For screens behind sign-in, set `user` in `routes.ts` (or call
+`mockSignedInUser`), which adds a fake session and in-memory vault tables.
 
 Add fixtures to `supabase-mock.ts` as screens start reading data.
 

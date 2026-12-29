@@ -49,6 +49,9 @@ export const appForeground: ForegroundSource = {
 export async function openAppSyncSession(userId: string, vault: UnlockedVault): Promise<SyncSession> {
   const sodium = await getSodium();
   const keyring = new MemoryKeyRing();
+  // The personal space's key comes from the vault, so a key the server sends for
+  // that version is ignored. A copy, because the keyring wipes what it holds.
+  keyring.add(vault.personalSpace.id, 1, vault.personalSpace.key.slice());
   const keyOptions = {
     userId,
     sodium,

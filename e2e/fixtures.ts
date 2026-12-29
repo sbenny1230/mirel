@@ -1,6 +1,7 @@
-import { test as base, expect } from '@playwright/test';
+import { test as base, expect, type Page } from '@playwright/test';
 
-import { mockNetwork } from './supabase-mock';
+import type { E2ERoute } from './routes';
+import { mockNetwork, mockSignedInUser, PLACEHOLDER_BUNDLE } from './supabase-mock';
 
 /**
  * Playwright's `test`, with the network mocked on every page and a list of
@@ -17,5 +18,11 @@ export const test = base.extend<{ consoleErrors: string[] }>({
     await provide(errors);
   },
 });
+
+/** Opens a screen as the user its route entry asks for. */
+export async function openRoute(page: Page, route: E2ERoute) {
+  if (route.user) await mockSignedInUser(page, route.user === 'locked' ? PLACEHOLDER_BUNDLE : undefined);
+  await page.goto(route.path);
+}
 
 export { expect };

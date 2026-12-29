@@ -10,7 +10,12 @@ export const TEST_SPACE = 'space-a';
 /** A vault with a real X25519 key pair, without paying for Argon2. */
 export function testVault(sodium: Sodium): UnlockedVault {
   const { publicKey, privateKey } = sodium.crypto_box_keypair();
-  return { masterKey: sodium.randombytes_buf(32), publicKey, privateKey };
+  return {
+    masterKey: sodium.randombytes_buf(32),
+    publicKey,
+    privateKey,
+    personalSpace: { id: 'personal', key: sodium.randombytes_buf(32) },
+  };
 }
 
 /** Network you can switch on and off from a test. */

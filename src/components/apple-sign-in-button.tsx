@@ -1,4 +1,4 @@
-import { SignInButton } from '@/components/sign-in-button';
+import { Button } from '@/components/button';
 
 export interface AppleSignInButtonProps {
   onPress: () => void;
@@ -8,5 +8,5 @@ export interface AppleSignInButtonProps {
 
 /** Web: a regular button that starts Supabase's Apple redirect. iOS uses Apple's own button (.ios.tsx). */
 export function AppleSignInButton(props: Readonly<AppleSignInButtonProps>) {
-  return <SignInButton label="Continue with Apple" {...props} />;
+  return <Button label="Continue with Apple" {...props} />;
 }

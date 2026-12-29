@@ -1,6 +1,6 @@
 import { AxeBuilder } from '@axe-core/playwright';
 
-import { expect, test } from './fixtures';
+import { expect, openRoute, test } from './fixtures';
 import { ROUTES } from './routes';
 
 /** WCAG 2.2 AA, as required by AGENTS.md. */
@@ -9,7 +9,7 @@ const BLOCKING_IMPACTS = new Set(['serious', 'critical']);
 
 for (const route of ROUTES) {
   test(`${route.path} has no serious or critical axe violations`, async ({ page }, testInfo) => {
-    await page.goto(route.path);
+    await openRoute(page, route);
     await expect(page.getByRole('heading', { name: route.heading })).toBeVisible();
     await page.waitForLoadState('networkidle');
 

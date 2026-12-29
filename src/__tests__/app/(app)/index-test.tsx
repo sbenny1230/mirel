@@ -1,8 +1,8 @@
 import { screen } from '@testing-library/react-native';
 
-import HomeScreen from '@/app/index';
+import HomeScreen from '@/app/(app)/index';
 
-import { renderWithProviders } from '../../../test/render-with-providers';
+import { renderWithProviders } from '../../../../test/render-with-providers';
 
 // Screen tests live outside src/app: Expo Router treats every file there as a route.
 describe('HomeScreen', () => {
