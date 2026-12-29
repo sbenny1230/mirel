@@ -60,6 +60,22 @@ records ──XChaCha20-Poly1305(space key, AD = space/record/key-version)──
 - A bundle from the server replaces the copy on the device only after it has
   opened, and never if it has a different public key.
 
+## Guest mode (temporary, while sign-in is off)
+
+Sign-in is switched off for now (`SIGN_IN_REQUIRED` in `src/hooks/use-account.ts`).
+Someone who isn't signed in uses Mirel as a guest on this device:
+
+- They still create a passphrase and recovery code. Keys are never stored
+  unencrypted, exactly as for an account.
+- The vault bundle (ciphertext and a public key) is kept in on-device storage
+  instead of the server (`createLocalVaultBackend`).
+- Their records go into the same encrypted on-device database, but the sync
+  session never goes online and has no server transport, so nothing is sent.
+- A guest's data can't move to another device or to an account yet. Changes
+  stay queued as pending, ready for that migration.
+
+To require sign-in again, set `SIGN_IN_REQUIRED` to `true`.
+
 ## Sync
 
 - Code: [`src/lib/sync`](../src/lib/sync), with the server side in

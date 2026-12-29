@@ -55,6 +55,11 @@ export function useSyncLoaded(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+/** True for a guest, whose data stays on this device and never syncs. */
+export function useSyncLocalOnly(): boolean {
+  return useSyncContext().localOnly;
+}
+
 /** Online/offline, syncing, pending changes and the last error, for status UI. */
 export function useSyncStatus(): SyncStatus {
   const { session, openError } = useSyncContext();

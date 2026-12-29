@@ -1,10 +1,10 @@
 import 'expo-sqlite/localStorage/install';
 import { createContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 
-import { useSession } from '@/hooks/use-session';
+import { useAccount } from '@/hooks/use-account';
 import { getSodium } from '@/lib/crypto';
 import { supabase } from '@/lib/supabase';
-import { createSupabaseVaultBackend, VaultController, type VaultState } from '@/lib/vault';
+import { createLocalVaultBackend, createSupabaseVaultBackend, VaultController, type VaultState } from '@/lib/vault';
 
 export interface VaultContextValue {
   state: VaultState;
@@ -22,10 +22,10 @@ const afterPaint = () =>
     });
   });
 
-function createController(userId: string): VaultController {
+function createController(userId: string, localOnly: boolean): VaultController {
   return new VaultController({
     userId,
-    backend: createSupabaseVaultBackend(supabase, userId),
+    backend: localOnly ? createLocalVaultBackend(localStorage, userId) : createSupabaseVaultBackend(supabase, userId),
     storage: localStorage,
     getSodium,
     beforeSlowWork: afterPaint,
@@ -36,8 +36,8 @@ const SIGNED_OUT: VaultState = { status: 'loading' };
 const noSubscription = () => () => undefined;
 
 export interface VaultProviderProps {
-  /** Builds the vault for a user. Tests pass one with a fake backend. */
-  create?: (userId: string) => VaultController;
+  /** Builds the vault for a user (`localOnly` for a guest). Tests pass one with a fake backend. */
+  create?: (userId: string, localOnly: boolean) => VaultController;
   children: ReactNode;
 }
 
@@ -46,9 +46,10 @@ export interface VaultProviderProps {
  * user signs out or changes; then the keys are wiped from memory.
  */
 export function VaultProvider({ create = createController, children }: Readonly<VaultProviderProps>) {
-  const { state: session } = useSession();
-  const userId = session.status === 'signed-in' ? session.userId : null;
-  const controller = useMemo(() => (userId ? create(userId) : null), [userId, create]);
+  const account = useAccount();
+  const userId = account.status === 'ready' ? account.userId : null;
+  const localOnly = account.status === 'ready' && account.localOnly;
+  const controller = useMemo(() => (userId ? create(userId, localOnly) : null), [userId, localOnly, create]);
 
   useEffect(() => {
     if (!controller) return undefined;

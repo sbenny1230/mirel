@@ -9,7 +9,11 @@ export interface SyncContextValue {
   session: SyncSession | null;
   /** Why the session couldn't be opened, if it couldn't. */
   openError: unknown;
+  /** A guest's session: data stays on this device and never syncs. */
+  localOnly: boolean;
 }
+
+type SessionState = Omit<SyncContextValue, 'localOnly'>;
 
 export const SyncContext = createContext<SyncContextValue | null>(null);
 
@@ -20,6 +24,8 @@ export interface SyncProviderProps {
   vault: UnlockedVault;
   /** Builds the session. Tests inject one backed by MemoryLocalStore and a fake server. */
   open?: (userId: string, vault: UnlockedVault) => Promise<SyncSession>;
+  /** Says the session never syncs, for a guest. Pass `openLocalSyncSession` as `open` too. */
+  localOnly?: boolean;
   children: ReactNode;
 }
 
@@ -31,8 +37,14 @@ export interface SyncProviderProps {
  * Children render straight away and see data as soon as the local store has
  * loaded; nothing waits for the network.
  */
-export function SyncProvider({ userId, vault, open = openAppSyncSession, children }: Readonly<SyncProviderProps>) {
-  const [state, setState] = useState<SyncContextValue>({ session: null, openError: null });
+export function SyncProvider({
+  userId,
+  vault,
+  open = openAppSyncSession,
+  localOnly = false,
+  children,
+}: Readonly<SyncProviderProps>) {
+  const [state, setState] = useState<SessionState>({ session: null, openError: null });
 
   useEffect(() => {
     let cancelled = false;
@@ -60,6 +72,6 @@ export function SyncProvider({ userId, vault, open = openAppSyncSession, childre
     };
   }, [userId, vault, open]);
 
-  const value = useMemo(() => state, [state]);
+  const value = useMemo(() => ({ ...state, localOnly }), [state, localOnly]);
   return <SyncContext value={value}>{children}</SyncContext>;
 }

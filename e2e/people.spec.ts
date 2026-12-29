@@ -2,42 +2,38 @@ import type { Page } from '@playwright/test';
 
 import { expectNoBlockingAxeViolations } from './axe';
 import { expect, test } from './fixtures';
-import { E2E_SUPABASE_URL, mockSignedInUser } from './supabase-mock';
+import { E2E_SUPABASE_URL } from './supabase-mock';
 import { choosePassphrase, confirmRecoveryCode, readRecoveryGroups } from './vault-steps';
 
 const PHRASE = 'correct horse battery';
 
-/** Sets up a new vault through the real screens, and lands on the people list. */
-async function createVault(page: Page) {
-  await mockSignedInUser(page);
+/** Sets up a guest's vault (nobody signs in) through the real screens, and lands on the people list. */
+async function createGuestVault(page: Page) {
   await page.goto('/');
   await choosePassphrase(page, PHRASE, 'Continue');
   await confirmRecoveryCode(page, await readRecoveryGroups(page));
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
 }
 
-/** Accepts every pushed record, and keeps what was sent so the test can check it. */
-async function mockRecordPushes(page: Page) {
+/** Every request to Supabase's database API, to prove a guest sends none. */
+function watchDatabaseRequests(page: Page) {
   const sent: string[] = [];
-  await page.route(`${E2E_SUPABASE_URL}/rest/v1/rpc/push_records*`, (route) => {
-    const body = route.request().postData() ?? '';
-    sent.push(body);
-    const { changes } = JSON.parse(body) as { changes: { id: string }[] };
-    return route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify(changes.map((change, i) => ({ id: change.id, status: 'ok', seq: sent.length * 100 + i }))),
-    });
+  page.on('request', (request) => {
+    if (request.url().startsWith(`${E2E_SUPABASE_URL}/rest/v1/`)) sent.push(request.url());
   });
   return sent;
 }
 
-test('add, view, edit and delete a person', async ({ page, consoleErrors }, testInfo) => {
+test('a guest can add, view, edit and delete a person, all on the device', async ({
+  page,
+  consoleErrors,
+}, testInfo) => {
   test.setTimeout(60_000);
-  const sent = await mockRecordPushes(page);
-  await createVault(page);
+  const sent = watchDatabaseRequests(page);
+  await createGuestVault(page);
 
   await expect(page.getByText('Who matters to you?')).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Saved on this device only');
   await expectNoBlockingAxeViolations(page, testInfo, 'people (empty)');
 
   await page.getByRole('button', { name: 'Add your first person' }).click();
@@ -74,13 +70,7 @@ test('add, view, edit and delete a person', async ({ page, consoleErrors }, test
   await page.getByRole('button', { name: 'Delete Ada Lovelace' }).click();
   await expect(page.getByText('Who matters to you?')).toBeVisible();
 
-  // Everything reached the server (pushes are debounced; the delete is last),
-  // and none of it was readable.
-  await expect.poll(() => sent.some((body) => body.includes('"deleted":true'))).toBe(true);
-  for (const body of sent) {
-    for (const plaintext of ['Ada Lovelace', 'Friend from uni', 'Best friend', '"name"']) {
-      expect(body).not.toContain(plaintext);
-    }
-  }
+  // A guest's vault and records never leave the device.
+  expect(sent).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });

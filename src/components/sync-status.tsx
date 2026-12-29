@@ -3,10 +3,13 @@ import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
-import { useSyncStatus } from '@/hooks/use-sync';
+import { useSyncLocalOnly, useSyncStatus } from '@/hooks/use-sync';
 import type { SyncStatus as Status } from '@/lib/sync';
 
 export const SYNC_ERROR_MESSAGE = "Couldn't sync. We'll try again soon.";
+
+/** A guest's data never syncs, so there is no queue or error to report. */
+export const LOCAL_ONLY_MESSAGE = 'Saved on this device only';
 
 const changesWaiting = (n: number) => `${n} ${n === 1 ? 'change' : 'changes'} waiting`;
 
@@ -26,7 +29,8 @@ export function syncStatusMessage(status: Status): string | null {
  */
 export function SyncStatus() {
   const status = useSyncStatus();
-  const message = syncStatusMessage(status);
+  const localOnly = useSyncLocalOnly();
+  const message = localOnly ? LOCAL_ONLY_MESSAGE : syncStatusMessage(status);
   const isError = message === SYNC_ERROR_MESSAGE;
 
   // Screen readers don't notice a quiet text change on iOS; say errors out loud.

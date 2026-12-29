@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 
 import { SyncProvider } from '@/components/sync-provider';
-import { useSession } from '@/hooks/use-session';
+import { openAppSyncSession, openLocalSyncSession } from '@/lib/sync/app-session';
+import { useAccount } from '@/hooks/use-account';
 import { useVaultState } from '@/hooks/use-vault';
 
 /**
@@ -9,12 +10,18 @@ import { useVaultState } from '@/hooks/use-vault';
  * the whole folder. Leaving it (lock, sign-out) stops sync and wipes the keys.
  */
 export default function AppLayout() {
-  const { state: session } = useSession();
+  const account = useAccount();
   const vault = useVaultState();
   // The guard is about to move away.
-  if (session.status !== 'signed-in' || vault.status !== 'unlocked') return null;
+  if (account.status !== 'ready' || vault.status !== 'unlocked') return null;
   return (
-    <SyncProvider userId={session.userId} vault={vault.vault}>
+    <SyncProvider
+      userId={account.userId}
+      vault={vault.vault}
+      // A guest's data stays on this device: no server, no sync.
+      open={account.localOnly ? openLocalSyncSession : openAppSyncSession}
+      localOnly={account.localOnly}
+    >
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="person/[id]/index" />

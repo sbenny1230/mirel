@@ -14,28 +14,35 @@ export interface E2ERoute {
   heading: string;
   /** Browser tab title, set with <Head> from expo-router/head (WCAG 2.4.2). */
   title: string;
-  /** Open it as a signed-in user with no vault yet, or a locked one. Default: signed out. */
+  /** Open it as a signed-in user with no vault yet, or a locked one. Default: signed out, so a guest. */
   user?: 'no-vault' | 'locked';
 }
 
-// By default nobody is signed in, so screens in (app) show the sign-in screen
-// they redirect to. vault.spec.ts covers them with an unlocked vault.
+// By default nobody is signed in. Sign-in is off for now (SIGN_IN_REQUIRED), so
+// they continue as a guest with no vault yet: screens in (app), and sign-in
+// itself, redirect to creating one. vault.spec.ts and people.spec.ts cover
+// (app) with an unlocked vault.
 export const ROUTES: readonly E2ERoute[] = [
-  { file: '(app)/index.tsx', path: '/', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
-  { file: '(app)/person/new.tsx', path: '/person/new', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  { file: '(app)/index.tsx', path: '/', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
+  {
+    file: '(app)/person/new.tsx',
+    path: '/person/new',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
+  },
   {
     file: '(app)/person/[id]/index.tsx',
     path: '/person/e2e-person',
-    heading: 'Sign in to Mirel',
-    title: 'Sign in · Mirel',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
   },
   {
     file: '(app)/person/[id]/edit.tsx',
     path: '/person/e2e-person/edit',
-    heading: 'Sign in to Mirel',
-    title: 'Sign in · Mirel',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
   },
-  { file: 'sign-in.tsx', path: '/sign-in', heading: 'Sign in to Mirel', title: 'Sign in · Mirel' },
+  { file: 'sign-in.tsx', path: '/sign-in', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
   {

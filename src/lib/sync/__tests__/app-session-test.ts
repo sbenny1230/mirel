@@ -2,7 +2,15 @@ import { addNetworkStateListener, getNetworkStateAsync, NetworkStateType } from 
 import { AppState, type AppStateStatus } from 'react-native';
 
 import { generateSpaceKey, getSodium, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
-import { appForeground, expoNetwork, isOnline, openAppSyncSession } from '../app-session';
+import {
+  appForeground,
+  expoNetwork,
+  isOnline,
+  neverOnline,
+  noServer,
+  openAppSyncSession,
+  openLocalSyncSession,
+} from '../app-session';
 import { MemoryKeyRing } from '../keyring';
 import type * as MemoryStoreModule from '../memory-store';
 import { FakeServer } from '../testing/fake-server';
@@ -225,5 +233,40 @@ describe('appForeground', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalled();
     spy.mockRestore();
+  });
+});
+
+describe('openLocalSyncSession', () => {
+  it("keeps a guest's records on the device and never contacts the server", async () => {
+    const pushes = jest.spyOn(mockServer.current, 'transport');
+    mockSpaceKeys.mockClear();
+    const session = await openLocalSyncSession('guest', vault);
+    await session.start();
+
+    const id = await session.engine.create(vault.personalSpace.id, 'person', { name: 'Ada' });
+    await session.sync();
+
+    expect(session.engine.get(id)?.fields).toEqual({ name: 'Ada' });
+    expect(session.getStatus()).toMatchObject({ online: false, pendingCount: 1, lastError: null });
+    expect(pushes).not.toHaveBeenCalled();
+    expect(mockSpaceKeys).not.toHaveBeenCalled();
+    session.dispose();
+  });
+
+  it('has no server to talk to, and never goes online', async () => {
+    await expect(noServer.pull('space', 0, 10)).rejects.toThrow('on this device only');
+    await expect(noServer.push([])).rejects.toThrow('on this device only');
+    await expect(neverOnline.isOnline()).resolves.toBe(false);
+    neverOnline.subscribe(jest.fn())();
+  });
+
+  it("wipes the space key if the device's store can't be opened", async () => {
+    mockOpenStore.mockRejectedValueOnce(new Error('disk full'));
+    const clear = jest.spyOn(MemoryKeyRing.prototype, 'clear');
+
+    await expect(openLocalSyncSession('guest', vault)).rejects.toThrow('disk full');
+
+    expect(clear).toHaveBeenCalled();
+    clear.mockRestore();
   });
 });

@@ -1,4 +1,5 @@
 export { createSupabaseVaultBackend, type VaultBackend } from './backend';
+export { createLocalVaultBackend } from './local-backend';
 export { isVaultBundle } from './bundle';
 export {
   PassphraseSavedError,

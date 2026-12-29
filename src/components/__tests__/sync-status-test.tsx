@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 
 import { SyncContext } from '@/components/sync-provider';
-import { SYNC_ERROR_MESSAGE, SyncStatus, syncStatusMessage } from '@/components/sync-status';
+import { LOCAL_ONLY_MESSAGE, SYNC_ERROR_MESSAGE, SyncStatus, syncStatusMessage } from '@/components/sync-status';
 import type { SyncSession, SyncStatus as Status } from '@/lib/sync';
 
 import { renderWithProviders } from '../../../test/render-with-providers';
@@ -29,10 +29,10 @@ function fakeSession(initial: Status) {
   return { session, set };
 }
 
-async function renderStatus(initial: Status) {
+async function renderStatus(initial: Status, localOnly = false) {
   const fake = fakeSession(initial);
   await renderWithProviders(
-    <SyncContext value={{ session: fake.session, openError: null }}>
+    <SyncContext value={{ session: fake.session, openError: null, localOnly }}>
       <SyncStatus />
     </SyncContext>,
   );
@@ -56,6 +56,13 @@ describe('syncStatusMessage', () => {
 });
 
 describe('SyncStatus', () => {
+  it("tells a guest their data is on this device only, not that it's waiting to sync", async () => {
+    await renderStatus({ ...UP_TO_DATE, online: false, pendingCount: 3 }, true);
+
+    expect(screen.getByLabelText(LOCAL_ONLY_MESSAGE)).toBeOnTheScreen();
+    expect(screen.queryByText(/waiting/)).not.toBeOnTheScreen();
+  });
+
   it('renders nothing when everything is up to date', async () => {
     await renderStatus(UP_TO_DATE);
 

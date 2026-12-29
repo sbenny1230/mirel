@@ -13,6 +13,7 @@ import { fetchSealedSpaceKeys, loadSpaceKeys } from './space-key-cache';
 // Imported directly, not through the barrel, so tests of pure logic don't load native SQLite.
 import { openSqliteStore } from './sqlite-store';
 import { SupabaseTransport } from './supabase-transport';
+import type { SyncTransport } from './types';
 
 /** Online unless the device positively reports no connection or no internet. */
 export const isOnline = (state: NetworkState): boolean =>
@@ -90,6 +91,44 @@ export async function openAppSyncSession(userId: string, vault: UnlockedVault): 
     });
   } catch (error) {
     // Don't leave opened space keys in memory if the session can't be built.
+    keyring.clear();
+    throw error;
+  }
+}
+
+/** Never online, so a guest's session never syncs. */
+export const neverOnline: NetworkSource = {
+  isOnline: () => Promise.resolve(false),
+  subscribe: () => () => undefined,
+};
+
+/** A guest has no server. The session never calls this, because it's never online. */
+export const noServer: SyncTransport = {
+  pull: () => Promise.reject(new Error('This guest session is on this device only')),
+  push: () => Promise.reject(new Error('This guest session is on this device only')),
+};
+
+/**
+ * A guest's session: the same encrypted on-device store as a signed-in user,
+ * but it never talks to the server, so nothing leaves the device. Changes
+ * stay queued as pending, ready for when guests can move to an account.
+ */
+export async function openLocalSyncSession(userId: string, vault: UnlockedVault): Promise<SyncSession> {
+  const sodium = await getSodium();
+  const keyring = new MemoryKeyRing();
+  keyring.add(vault.personalSpace.id, 1, vault.personalSpace.key.slice());
+  try {
+    const engine = new SyncEngine({
+      sodium,
+      store: await openSqliteStore(userId),
+      transport: noServer,
+      keyring,
+      deviceId: getOrCreateDeviceId(localStorage, randomUUID),
+      generateId: randomUUID,
+    });
+    return new SyncSession({ engine, keyring, network: neverOnline, foreground: { subscribe: () => () => undefined } });
+  } catch (error) {
+    // Don't leave the space key in memory if the session can't be built.
     keyring.clear();
     throw error;
   }
