@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expectNoBlockingAxeViolations } from './axe';
 import { expect, test } from './fixtures';
 import { E2E_SUPABASE_URL, mockSignedInUser } from './supabase-mock';
+import { choosePassphrase, confirmRecoveryCode, readRecoveryGroups } from './vault-steps';
 
 const PHRASE = 'correct horse battery';
 
@@ -10,16 +11,8 @@ const PHRASE = 'correct horse battery';
 async function createVault(page: Page) {
   await mockSignedInUser(page);
   await page.goto('/');
-  await page.getByRole('textbox', { name: 'Passphrase', exact: true }).fill(PHRASE);
-  await page.getByRole('textbox', { name: 'Confirm passphrase', exact: true }).fill(PHRASE);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const groups = await page.getByLabel(/^Group \d: /).allTextContents();
-  await page.getByRole('button', { name: "I've saved it" }).click();
-  for (const field of await page.getByRole('textbox', { name: /^Group \d$/ }).all()) {
-    const position = Number((await field.getAttribute('aria-label'))?.replace('Group ', ''));
-    await field.fill(groups[position - 1] ?? '');
-  }
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await choosePassphrase(page, PHRASE, 'Continue');
+  await confirmRecoveryCode(page, await readRecoveryGroups(page));
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
 }
 

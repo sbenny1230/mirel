@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
 import { mockSignedInUser } from './supabase-mock';
+import { choosePassphrase, confirmRecoveryCode, readRecoveryGroups } from './vault-steps';
 
 const PHRASE = 'correct horse battery';
 const NEW_PHRASE = 'a different long phrase';
@@ -10,12 +11,6 @@ const NEW_PHRASE = 'a different long phrase';
 async function expectHome(page: Page) {
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
   await expect(page).toHaveURL('/');
-}
-
-async function choosePassphrase(page: Page, passphrase: string, submit: string) {
-  await page.getByRole('textbox', { name: 'Passphrase', exact: true }).fill(passphrase);
-  await page.getByRole('textbox', { name: 'Confirm passphrase', exact: true }).fill(passphrase);
-  await page.getByRole('button', { name: submit }).click();
 }
 
 test('create a vault, unlock it after a reload, and recover it with the code', async ({ page, consoleErrors }) => {
@@ -27,15 +22,10 @@ test('create a vault, unlock it after a reload, and recover it with the code', a
   await expect(page.getByRole('heading', { name: 'Save your recovery code' })).toBeVisible();
   // Nothing is saved until the user proves they kept the code.
   expect(rows.user_keys).toEqual([]);
-  const groups = await page.getByLabel(/^Group \d: /).allTextContents();
+  const groups = await readRecoveryGroups(page);
   expect(groups).toHaveLength(8);
 
-  await page.getByRole('button', { name: "I've saved it" }).click();
-  for (const field of await page.getByRole('textbox', { name: /^Group \d$/ }).all()) {
-    const position = Number((await field.getAttribute('aria-label'))?.replace('Group ', ''));
-    await field.fill((groups[position - 1] ?? '').toLowerCase());
-  }
-  await page.getByRole('button', { name: 'Finish' }).click();
+  await confirmRecoveryCode(page, groups);
   await expectHome(page);
 
   // One vault and one space, and nothing readable left the browser.
