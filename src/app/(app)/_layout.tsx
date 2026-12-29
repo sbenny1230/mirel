@@ -15,7 +15,13 @@ export default function AppLayout() {
   if (session.status !== 'signed-in' || vault.status !== 'unlocked') return null;
   return (
     <SyncProvider userId={session.userId} vault={vault.vault}>
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="person/[id]/index" />
+        {/* Forms slide up over the screen they came from. */}
+        <Stack.Screen name="person/new" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="person/[id]/edit" options={{ presentation: 'modal' }} />
+      </Stack>
     </SyncProvider>
   );
 }

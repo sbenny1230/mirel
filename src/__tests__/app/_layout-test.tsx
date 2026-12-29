@@ -8,7 +8,6 @@ import { Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
 import AppLayout from '@/app/(app)/_layout';
-import HomeScreen from '@/app/(app)/index';
 import UnlockScreen from '@/app/unlock';
 
 import { createFakeAuth, fakeSession, type FakeAuth } from '../../../test/fake-auth';
@@ -60,7 +59,11 @@ const PHRASE = 'correct horse battery';
 const routes = {
   _layout: Layout,
   '(app)/_layout': AppLayout,
-  '(app)/index': HomeScreen,
+  // The people screens read through the sync session; they have their own tests.
+  '(app)/index': () => <Text accessibilityRole="header">People</Text>,
+  '(app)/person/new': () => <Text accessibilityRole="header">Add a person</Text>,
+  '(app)/person/[id]/index': () => <Text accessibilityRole="header">Person</Text>,
+  '(app)/person/[id]/edit': () => <Text accessibilityRole="header">Edit person</Text>,
   'sign-in': SignInStub,
   'create-vault': () => <Text accessibilityRole="header">Create vault</Text>,
   unlock: UnlockScreen,
@@ -132,7 +135,7 @@ describe('RootLayout', () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByRole('header', { name: 'Unlock Mirel' })).toBeOnTheScreen();
     await unlock();
-    expect(await screen.findByRole('header', { name: 'Mirel' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
 
     mockDispose.mockClear();
