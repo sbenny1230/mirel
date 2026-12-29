@@ -67,3 +67,6 @@ export const Spacing = {
   five: 32,
   six: 64,
 } as const;
+
+/** A centred column that stays readable on wide screens (tablets, web). */
+export const Column = { width: '100%', maxWidth: 480, alignSelf: 'center' } as const;

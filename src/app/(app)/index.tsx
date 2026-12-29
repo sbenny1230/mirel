@@ -9,7 +9,7 @@ import { LoadingScreen } from '@/components/loading-screen';
 import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Column, Spacing } from '@/constants/theme';
 import { usePeople } from '@/hooks/use-people';
 import { useTheme } from '@/hooks/use-theme';
 import { displayName, type Person } from '@/lib/model';
@@ -119,6 +119,6 @@ const styles = StyleSheet.create({
   grow: { flexGrow: 1 },
   row: { minHeight: 56, justifyContent: 'center', paddingVertical: Spacing.two, gap: Spacing.half },
   separator: { height: StyleSheet.hairlineWidth },
-  empty: { flex: 1, justifyContent: 'center', gap: Spacing.four, maxWidth: 480, width: '100%', alignSelf: 'center' },
+  empty: { ...Column, flex: 1, justifyContent: 'center', gap: Spacing.four },
   centred: { textAlign: 'center' },
 });
