@@ -1,7 +1,13 @@
 import { generateSpaceKey, getSodium, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
 import { getOrCreateDeviceId, type KeyValueStorage } from '../device-id';
 import { MemoryKeyRing } from '../keyring';
-import { fetchSealedSpaceKeys, loadSpaceKeys, type SealedSpaceKey } from '../space-key-cache';
+import {
+  cachedSpaceKeys,
+  cacheSpaceKey,
+  fetchSealedSpaceKeys,
+  loadSpaceKeys,
+  type SealedSpaceKey,
+} from '../space-key-cache';
 import { testVault } from '../testing/session-fixtures';
 
 const USER = '00000000-0000-4000-8000-000000000001';
@@ -67,7 +73,10 @@ describe('loadSpaceKeys', () => {
     const storage = new MapStorage();
     const keyring = new MemoryKeyRing();
 
-    await expect(load(storage, keyring, () => Promise.resolve(sealed))).resolves.toEqual({ fromCache: false });
+    await expect(load(storage, keyring, () => Promise.resolve(sealed))).resolves.toEqual({
+      fromCache: false,
+      added: 2,
+    });
 
     expect(keyring.key('a', 1)).toEqual(a1);
     expect(keyring.currentKey('a')).toEqual({ key: a2, version: 2 });
@@ -84,7 +93,7 @@ describe('loadSpaceKeys', () => {
 
     const result = await load(storage, keyring, () => Promise.reject(new Error('Network request failed')));
 
-    expect(result).toEqual({ fromCache: true });
+    expect(result).toEqual({ fromCache: true, added: 1 });
     expect(keyring.key('a', 1)).toEqual(key);
   });
 
@@ -141,6 +150,34 @@ describe('loadSpaceKeys', () => {
     await load(new MapStorage(), keyring, () => Promise.resolve([sealedFor(vault, 'a', 1, key)]));
 
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it('counts only keys it did not have, and could open', async () => {
+    const key = generateSpaceKey(sodium);
+    const keyring = new MemoryKeyRing();
+    keyring.add('a', 1, key);
+    const sealed = [
+      sealedFor(vault, 'a', 1, key),
+      sealedFor(vault, 'b', 1, key),
+      sealedFor(testVault(sodium), 'c', 1, key),
+    ];
+
+    await expect(load(new MapStorage(), keyring, () => Promise.resolve(sealed))).resolves.toMatchObject({ added: 1 });
+  });
+});
+
+describe('cacheSpaceKey', () => {
+  it("adds to the user's saved keys, and only theirs", () => {
+    const storage = new MapStorage();
+    const a = { spaceId: 'a', keyVersion: 1, sealed: 'box-a' };
+    const b = { spaceId: 'b', keyVersion: 1, sealed: 'box-b' };
+
+    expect(cachedSpaceKeys(storage, USER)).toEqual([]);
+    cacheSpaceKey(storage, USER, a);
+    cacheSpaceKey(storage, USER, b);
+
+    expect(cachedSpaceKeys(storage, USER)).toEqual([a, b]);
+    expect(cachedSpaceKeys(storage, 'someone-else')).toEqual([]);
   });
 });
 

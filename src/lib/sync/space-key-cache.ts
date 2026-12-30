@@ -53,6 +53,17 @@ function readCache(storage: KeyValueStorage, userId: string): SealedSpaceKey[] |
   }
 }
 
+/** The sealed keys saved on this device. For a guest, who has no server, this is the only list. */
+export const cachedSpaceKeys = (storage: KeyValueStorage, userId: string): SealedSpaceKey[] =>
+  readCache(storage, userId) ?? [];
+
+/** Adds a new space's sealed key to the copy on this device, so it still opens offline. */
+export function cacheSpaceKey(storage: KeyValueStorage, userId: string, added: SealedSpaceKey): void {
+  // Sealed-box ciphertext, not key material: safe to keep on the device.
+  const serialized = JSON.stringify([...cachedSpaceKeys(storage, userId), added]);
+  storage.setItem(cacheKey(userId), serialized);
+}
+
 export interface LoadSpaceKeysOptions {
   userId: string;
   sodium: Sodium;
@@ -65,6 +76,8 @@ export interface LoadSpaceKeysOptions {
 export interface LoadSpaceKeysResult {
   /** True when the server couldn't be reached and the local copy was used. */
   fromCache: boolean;
+  /** How many keys the keyring didn't have before, e.g. for a space just joined. */
+  added: number;
 }
 
 /**
@@ -82,6 +95,7 @@ export interface LoadSpaceKeysResult {
 export async function loadSpaceKeys(opts: LoadSpaceKeysOptions): Promise<LoadSpaceKeysResult> {
   let sealedKeys: SealedSpaceKey[];
   let fromCache = false;
+  let added = 0;
   try {
     sealedKeys = await opts.fetchSealed();
     // Sealed-box ciphertext, not key material: safe to keep on the device.
@@ -97,9 +111,10 @@ export async function loadSpaceKeys(opts: LoadSpaceKeysOptions): Promise<LoadSpa
     if (opts.keyring.key(spaceId, keyVersion)) continue;
     try {
       opts.keyring.add(spaceId, keyVersion, openSpaceKey(opts.sodium, sealed, spaceId, keyVersion, opts.vault));
+      added++;
     } catch {
       // Skipped; see above. Never log the sealed key or the error details.
     }
   }
-  return { fromCache };
+  return { fromCache, added };
 }

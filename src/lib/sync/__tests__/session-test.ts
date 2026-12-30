@@ -33,6 +33,50 @@ async function started(opts: Parameters<typeof testDevice>[2] = {}): Promise<Tes
   return device;
 }
 
+describe('SyncSession spaces', () => {
+  it('makes a space that can be written to, and tells listeners', async () => {
+    const device = await started();
+    const listener = jest.fn();
+    const unsubscribe = device.session.subscribeSpaces(listener);
+    const before = device.session.getSpaceIds();
+    expect(before).toEqual([TEST_SPACE]);
+
+    const id = await device.session.createSpace();
+
+    expect(device.session.getSpaceIds()).toEqual([TEST_SPACE, id]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    await expect(device.engine.create(id, 'person', { name: 'Ada' })).resolves.toEqual(expect.any(String));
+
+    unsubscribe();
+    await device.session.createSpace();
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the same list, and stays quiet, when a sync finds nothing new', async () => {
+    const device = await started();
+    const listener = jest.fn();
+    device.session.subscribeSpaces(listener);
+    const before = device.session.getSpaceIds();
+
+    await device.session.sync();
+
+    expect(device.session.getSpaceIds()).toBe(before);
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('wipes the new key when the space could not be saved', async () => {
+    const fill = jest.spyOn(Uint8Array.prototype, 'fill');
+    const device = await started({ registerSpace: () => Promise.reject(new Error('offline')) });
+    fill.mockClear();
+
+    await expect(device.session.createSpace()).rejects.toThrow('offline');
+
+    expect(fill).toHaveBeenCalledWith(0);
+    expect(device.session.getSpaceIds()).toEqual([TEST_SPACE]);
+    fill.mockRestore();
+  });
+});
+
 describe('SyncSession', () => {
   it('loads local data and syncs as soon as it starts', async () => {
     const device = await testDevice(server, spaceKey);
@@ -234,6 +278,25 @@ describe('SyncSession', () => {
       await device.session.sync();
 
       expect(device.keyring.spaceIds()).toEqual([]);
+    });
+
+    it('wipes the key of a space that was being made when the vault locked', async () => {
+      let finish: () => void = () => undefined;
+      const device = await started({
+        registerSpace: () =>
+          new Promise<void>((resolve) => {
+            finish = resolve;
+          }),
+      });
+      const add = jest.spyOn(device.keyring, 'add');
+
+      const making = device.session.createSpace();
+      device.session.dispose();
+      finish();
+
+      await expect(making).rejects.toThrow('The vault was locked');
+      expect(device.keyring.spaceIds()).toEqual([]);
+      expect(add.mock.lastCall?.[2].every((byte) => byte === 0)).toBe(true);
     });
 
     it('does not start triggers if disposed while loading', async () => {
