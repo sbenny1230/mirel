@@ -5,12 +5,14 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { ChoiceField } from '@/components/choice-field';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Column, Spacing } from '@/constants/theme';
 import { usePeople } from '@/hooks/use-people';
+import { useSelectedSpace, useSpaces } from '@/hooks/use-spaces';
 import { useTheme } from '@/hooks/use-theme';
 import { displayName, type Person } from '@/lib/model';
 
@@ -54,7 +56,24 @@ function EmptyState() {
   );
 }
 
-/** Home: everyone in "My people", A–Z. */
+/** Which space the list shows. Hidden until there is more than one. */
+function SpaceSwitcher() {
+  const spaces = useSpaces();
+  const { spaceId, selectSpace } = useSelectedSpace();
+  if (spaces.length < 2) return null;
+  return (
+    <View style={styles.switcher}>
+      <ChoiceField
+        label="Space"
+        choices={spaces.map(({ id, name }) => ({ value: id, label: name }))}
+        value={spaceId}
+        onChange={selectSpace}
+      />
+    </View>
+  );
+}
+
+/** Home: everyone in the selected space, A–Z. */
 export default function PeopleScreen() {
   const theme = useTheme();
   const people = usePeople();
@@ -82,6 +101,7 @@ export default function PeopleScreen() {
           </Pressable>
         </View>
         <SyncStatus />
+        <SpaceSwitcher />
         {people === null ? (
           <LoadingScreen label="Loading people" />
         ) : (
@@ -93,6 +113,16 @@ export default function PeopleScreen() {
               <View style={[styles.separator, { backgroundColor: theme.backgroundSelected }]} />
             )}
             ListEmptyComponent={EmptyState}
+            ListFooterComponent={
+              <Button
+                label="New shared space"
+                variant="secondary"
+                onPress={() => {
+                  router.push('/space/new');
+                }}
+              />
+            }
+            ListFooterComponentStyle={styles.footer}
             contentContainerStyle={[styles.list, people.length === 0 && styles.grow]}
           />
         )}
@@ -115,6 +145,8 @@ const styles = StyleSheet.create({
   },
   add: { minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   addLabel: { lineHeight: 36 },
+  switcher: { paddingHorizontal: Spacing.four, paddingVertical: Spacing.two },
+  footer: { ...Column, marginTop: Spacing.four },
   list: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.five },
   grow: { flexGrow: 1 },
   row: { minHeight: 56, justifyContent: 'center', paddingVertical: Spacing.two, gap: Spacing.half },
