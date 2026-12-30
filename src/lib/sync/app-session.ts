@@ -6,16 +6,16 @@ import { AppState } from 'react-native';
 import { getSodium, type UnlockedVault } from '../crypto';
 import { supabase } from '../supabase';
 import { createSupabaseVaultBackend } from '../vault';
-import { createSpace } from './create-space';
+import { spaceCreator } from './create-space';
 import { getOrCreateDeviceId } from './device-id';
 import { SyncEngine } from './engine';
 import { MemoryKeyRing } from './keyring';
 import { SyncSession, type ForegroundSource, type NetworkSource } from './session';
 import {
-  cachedSpaceKeys,
   cacheSpaceKey,
   fetchSealedSpaceKeys,
   loadSpaceKeys,
+  openCachedSpaceKeys,
   type SealedSpaceKey,
 } from './space-key-cache';
 // Imported directly, not through the barrel, so tests of pure logic don't load native SQLite.
@@ -67,7 +67,14 @@ export async function openAppSyncSession(userId: string, vault: UnlockedVault): 
     vault,
     keyring,
     storage: localStorage,
-    fetchSealed: () => fetchSealedSpaceKeys(supabase, userId),
+    fetchSealed: async () => {
+      const sealed = await fetchSealedSpaceKeys(supabase, userId);
+      // Another browser tab may have switched accounts. Row security then returns
+      // an empty list, which mustn't replace this user's saved keys.
+      const { data } = await supabase.auth.getSession();
+      if (data.session?.user.id !== userId) throw new Error('Signed in as someone else');
+      return sealed;
+    },
   };
   // Whether the server just gave us its list, so the first sync needn't ask again.
   let keysAreFresh = false;
@@ -98,7 +105,7 @@ export async function openAppSyncSession(userId: string, vault: UnlockedVault): 
       keyring,
       network: expoNetwork,
       foreground: appForeground,
-      createSpace: () => createSpace({ sodium, vault, keyring, register, generateId: randomUUID }),
+      createSpace: spaceCreator({ sodium, vault, keyring, register, generateId: randomUUID }),
       // The user may have joined a space, or a space may have a new key.
       beforeSync: async () => {
         if (keysAreFresh) {
@@ -146,11 +153,7 @@ export async function openLocalSyncSession(userId: string, vault: UnlockedVault)
       cacheSpaceKey(localStorage, userId, space);
     });
   try {
-    const saved = cachedSpaceKeys(localStorage, userId);
-    if (saved.length > 0) {
-      const fetchSealed = () => Promise.resolve(saved);
-      await loadSpaceKeys({ userId, sodium, vault, keyring, storage: localStorage, fetchSealed });
-    }
+    openCachedSpaceKeys({ userId, sodium, vault, keyring, storage: localStorage });
     const engine = new SyncEngine({
       sodium,
       store: await openSqliteStore(userId),
@@ -164,7 +167,7 @@ export async function openLocalSyncSession(userId: string, vault: UnlockedVault)
       keyring,
       network: neverOnline,
       foreground: { subscribe: () => () => undefined },
-      createSpace: () => createSpace({ sodium, vault, keyring, register, generateId: randomUUID }),
+      createSpace: spaceCreator({ sodium, vault, keyring, register, generateId: randomUUID }),
     });
   } catch (error) {
     // Don't leave the space key in memory if the session can't be built.

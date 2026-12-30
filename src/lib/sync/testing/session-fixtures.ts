@@ -1,9 +1,10 @@
 import { generateSpaceKey, getSodium, type Sodium, type UnlockedVault } from '../../crypto';
-import { createSpace } from '../create-space';
+import { spaceCreator } from '../create-space';
 import { SyncEngine } from '../engine';
 import { MemoryKeyRing } from '../keyring';
 import { MemoryLocalStore } from '../memory-store';
 import { SyncSession, type ForegroundSource, type NetworkSource } from '../session';
+import type { SealedSpaceKey } from '../space-key-cache';
 import { FakeServer, type FakeTransport } from './fake-server';
 
 export const TEST_SPACE = 'space-a';
@@ -82,7 +83,7 @@ export async function testDevice(
     debounceMs?: number;
     beforeSync?: () => Promise<void>;
     /** Saving a new space. Reject to simulate being offline. */
-    registerSpace?: () => Promise<void>;
+    registerSpace?: (space: SealedSpaceKey) => Promise<void>;
   } = {},
 ): Promise<TestDevice> {
   const sodium = await getSodium();
@@ -104,7 +105,7 @@ export async function testDevice(
   const generateId = () => `${name}-${++idCounter}`;
   const register = opts.registerSpace ?? (() => Promise.resolve());
   const session = new SyncSession({
-    createSpace: () => createSpace({ sodium, vault: testVault(sodium), keyring, register, generateId }),
+    createSpace: spaceCreator({ sodium, vault: testVault(sodium), keyring, register, generateId }),
     engine,
     keyring,
     network,

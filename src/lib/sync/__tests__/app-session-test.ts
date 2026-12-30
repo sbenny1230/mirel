@@ -45,10 +45,11 @@ jest.mock('../supabase-transport', () => ({
     return mockServer.current.transport();
   },
 }));
+const mockSignedInAs = { current: '' };
 const mockRpc = jest.fn<Promise<{ error: unknown }>, [string, Record<string, string>]>();
 jest.mock('../../supabase', () => ({
   supabase: {
-    auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: USER } } } }) },
+    auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: mockSignedInAs.current } } } }) },
     rpc: (name: string, args: Record<string, string>) => mockRpc(name, args),
     from: () => {
       const query = { select: () => query, eq: () => query, overrideTypes: () => mockSpaceKeys() };
@@ -78,6 +79,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   items.clear();
+  mockSignedInAs.current = USER;
   mockServer.current = new FakeServer();
   vault = testVault(sodium);
   spaceKey = generateSpaceKey(sodium);
@@ -187,6 +189,20 @@ describe('spaces', () => {
     expect(listener).toHaveBeenCalledTimes(1);
     expect(session.engine.get(id)).toMatchObject({ spaceId: OTHER, fields: { name: 'Grace' } });
     session.dispose();
+  });
+
+  it("doesn't replace this user's saved keys when another tab has switched accounts", async () => {
+    mockSpaceKeys.mockResolvedValue({ data: [row(SPACE, spaceKey)], error: null });
+    (await openAppSyncSession(USER, vault)).dispose();
+    // Row security: someone else's token sees none of this user's keys.
+    mockSignedInAs.current = 'someone-else';
+    mockSpaceKeys.mockResolvedValue({ data: [], error: null });
+
+    (await openAppSyncSession(USER, vault)).dispose();
+    const again = await openAppSyncSession(USER, vault);
+
+    expect(again.getSpaceIds()).toEqual([vault.personalSpace.id, SPACE]);
+    again.dispose();
   });
 
   it('makes a space on the server, sending only the sealed key', async () => {

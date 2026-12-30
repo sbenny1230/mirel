@@ -64,16 +64,36 @@ describe('SyncSession spaces', () => {
     expect(listener).not.toHaveBeenCalled();
   });
 
-  it('wipes the new key when the space could not be saved', async () => {
-    const fill = jest.spyOn(Uint8Array.prototype, 'fill');
-    const device = await started({ registerSpace: () => Promise.reject(new Error('offline')) });
-    fill.mockClear();
+  it('tries the same space again after a failure, so none are left behind', async () => {
+    const asked: string[] = [];
+    const device = await started({
+      registerSpace: ({ spaceId }) => {
+        asked.push(spaceId);
+        return asked.length === 1 ? Promise.reject(new Error('reply lost')) : Promise.resolve();
+      },
+    });
 
-    await expect(device.session.createSpace()).rejects.toThrow('offline');
-
-    expect(fill).toHaveBeenCalledWith(0);
+    await expect(device.session.createSpace()).rejects.toThrow('reply lost');
     expect(device.session.getSpaceIds()).toEqual([TEST_SPACE]);
-    fill.mockRestore();
+    const id = await device.session.createSpace();
+    const another = await device.session.createSpace();
+
+    expect(asked).toEqual([id, id, another]);
+    expect(another).not.toBe(id);
+  });
+
+  it('keeps the key a sync already opened for the new space', async () => {
+    const found = generateSpaceKey(sodium);
+    const device: TestDevice = await started({
+      registerSpace: ({ spaceId }) => {
+        device.keyring.add(spaceId, 1, found);
+        return Promise.resolve();
+      },
+    });
+
+    const id = await device.session.createSpace();
+
+    expect(device.keyring.key(id, 1)).toBe(found);
   });
 });
 
