@@ -45,6 +45,10 @@ jobs:
           # vulnerability, or a strong-copyleft licence that would bind the app.
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later
+          # node-forge is dual-licensed "(BSD-3-Clause OR GPL-2.0)" and we use it
+          # under BSD-3-Clause, but the action flags any OR-expression that
+          # contains a denied licence. Exempt only that package.
+          allow-dependencies-licenses: pkg:npm/node-forge
           comment-summary-in-pr: on-failure
 
   semgrep:
