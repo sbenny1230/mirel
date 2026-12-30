@@ -55,6 +55,16 @@ export interface GiftInput {
   occasionId?: string;
 }
 
+/** What a space is called. Encrypted in the space itself, so the server never sees it. */
+export interface SpaceMetaInput {
+  /** Required; trimmed and must not be empty. */
+  name: string;
+}
+
+export interface SpaceMeta extends SpaceMetaInput {
+  id: string;
+}
+
 export interface Person extends PersonInput {
   id: string;
 }
