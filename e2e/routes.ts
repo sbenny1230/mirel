@@ -42,6 +42,18 @@ export const ROUTES: readonly E2ERoute[] = [
     heading: 'Create your passphrase',
     title: 'Create your passphrase · Mirel',
   },
+  {
+    file: '(app)/person/[id]/note/new.tsx',
+    path: '/person/e2e-person/note/new',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
+  },
+  {
+    file: '(app)/person/[id]/note/[noteId].tsx',
+    path: '/person/e2e-person/note/e2e-note',
+    heading: 'Create your passphrase',
+    title: 'Create your passphrase · Mirel',
+  },
   { file: 'sign-in.tsx', path: '/sign-in', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
