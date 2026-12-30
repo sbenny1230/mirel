@@ -1,25 +1,19 @@
-import { FormScreen } from '@/components/form-screen';
 import { NoteForm } from '@/components/note-form';
-import { WithPerson } from '@/components/with-person';
-import { goBack } from '@/lib/navigation';
+import { AddRecordScreen } from '@/components/record-screens';
 
 export default function AddNoteScreen() {
   return (
-    <WithPerson>
-      {(person, repository) => (
-        <FormScreen title="Add a note">
-          <NoteForm
-            submitLabel="Save note"
-            onSubmit={async (values) => {
-              await repository.createNote({ personId: person.id, ...values });
-              goBack(`/person/${person.id}`);
-            }}
-            onCancel={() => {
-              goBack(`/person/${person.id}`);
-            }}
-          />
-        </FormScreen>
+    <AddRecordScreen title="Add a note">
+      {(person, repository, close) => (
+        <NoteForm
+          submitLabel="Save note"
+          onSubmit={async (values) => {
+            await repository.createNote({ personId: person.id, ...values });
+            close();
+          }}
+          onCancel={close}
+        />
       )}
-    </WithPerson>
+    </AddRecordScreen>
   );
 }

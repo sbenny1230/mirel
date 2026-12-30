@@ -1,29 +1,11 @@
+import '../../../../../../test/mock-app-modules';
+
 import { act, screen, userEvent } from '@testing-library/react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 
 import PersonScreen from '@/app/(app)/person/[id]/index';
 
 import { createAppDevice, renderInApp } from '../../../../../../test/render-in-app';
-
-// The real session needs Supabase and native SQLite; renderInApp injects an in-memory one.
-jest.mock('@/lib/supabase', () => ({ supabase: { auth: {} } }));
-jest.mock('@/lib/sync/app-session', () => ({ openAppSyncSession: jest.fn() }));
-jest.mock('expo-sqlite/localStorage/install', () => ({}));
-jest.mock('expo-router', () => ({
-  ...jest.requireActual<object>('expo-router'),
-  router: {
-    push: jest.fn(),
-    replace: jest.fn(),
-    back: jest.fn(),
-    dismissTo: jest.fn(),
-    canGoBack: jest.fn(() => true),
-  },
-  useLocalSearchParams: jest.fn(() => ({})),
-}));
-
-beforeEach(() => {
-  jest.clearAllMocks();
-});
 
 async function renderPerson() {
   const app = await createAppDevice();

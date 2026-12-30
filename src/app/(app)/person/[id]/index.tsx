@@ -6,11 +6,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { DeleteAction } from '@/components/delete-action';
-import { NotesSection } from '@/components/notes-section';
 import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WithPerson } from '@/components/with-person';
+import { NotesSection } from '@/components/notes-section';
 import { Column, Spacing } from '@/constants/theme';
 
 function Detail({ label, value }: Readonly<{ label: string; value: string }>) {

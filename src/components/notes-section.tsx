@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
+import { Section, SectionGroup } from '@/components/section';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useNotes } from '@/hooks/use-notes';
@@ -46,20 +47,14 @@ function NoteRow({ note }: Readonly<{ note: Note }>) {
 export function NotesSection({ personId }: Readonly<{ personId: string }>) {
   const groups = groupNotes(useNotes(personId));
   return (
-    <View style={styles.section}>
-      <ThemedText style={styles.heading} accessibilityRole="header">
-        Notes
-      </ThemedText>
+    <Section title="Notes">
       {groups.length === 0 ? <ThemedText themeColor="textSecondary">What do they love?</ThemedText> : null}
       {groups.map(({ category, notes }) => (
-        <View key={category} style={styles.group}>
-          <ThemedText type="smallBold" themeColor="textSecondary" accessibilityRole="header">
-            {HEADINGS[category]}
-          </ThemedText>
+        <SectionGroup key={category} title={HEADINGS[category]}>
           {notes.map((note) => (
             <NoteRow key={note.id} note={note} />
           ))}
-        </View>
+        </SectionGroup>
       ))}
       <Button
         label="Add note"
@@ -68,14 +63,11 @@ export function NotesSection({ personId }: Readonly<{ personId: string }>) {
           router.push(`/person/${personId}/note/new`);
         }}
       />
-    </View>
+    </Section>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: Spacing.three },
-  heading: { fontSize: 22, lineHeight: 30, fontWeight: 600 },
-  group: { gap: Spacing.two },
   row: {
     minHeight: 48,
     justifyContent: 'center',
