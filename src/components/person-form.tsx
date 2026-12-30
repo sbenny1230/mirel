@@ -1,8 +1,7 @@
 import { useRef } from 'react';
 import { StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { Button } from '@/components/button';
-import { FormError } from '@/components/form-message';
+import { FormActions } from '@/components/form-actions';
 import { TextField } from '@/components/text-field';
 import { Spacing } from '@/constants/theme';
 import { useModelForm } from '@/hooks/use-model-form';
@@ -66,9 +65,7 @@ export function PersonForm({ initial, submitLabel, onSubmit, onCancel }: Readonl
         returnKeyType="done"
         onSubmitEditing={save}
       />
-      <FormError message={formError} />
-      <Button label={submitLabel} onPress={save} disabled={saving} busy={saving} />
-      <Button label="Cancel" variant="secondary" onPress={onCancel} disabled={saving} />
+      <FormActions error={formError} submitLabel={submitLabel} saving={saving} onSave={save} onCancel={onCancel} />
     </View>
   );
 }
