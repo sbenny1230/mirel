@@ -27,7 +27,7 @@ export interface NoteFormProps {
 
 /** Category, text and an optional date. Validation comes from the domain model. */
 export function NoteForm({ initial, submitLabel, onSubmit, onCancel }: Readonly<NoteFormProps>) {
-  const { values, errors, formError, saving, change, save } = useModelForm<NoteFormValues>(
+  const { values, errors, formError, saving, change, field, save } = useModelForm<NoteFormValues>(
     { category: initial?.category ?? 'like', text: initial?.text ?? '', date: initial?.date ?? '' },
     onSubmit,
   );
@@ -41,24 +41,11 @@ export function NoteForm({ initial, submitLabel, onSubmit, onCancel }: Readonly<
         error={errors.category}
         disabled={saving}
       />
-      <TextField
-        label="Note"
-        required
-        multiline
-        value={values.text}
-        onChangeText={change('text')}
-        error={errors.text}
-        disabled={saving}
-        autoCapitalize="sentences"
-        autoFocus={!initial}
-      />
+      <TextField label="Note" required multiline {...field('text')} autoCapitalize="sentences" autoFocus={!initial} />
       <TextField
         label="Date"
         help="Year, month, day, like 2026-12-30"
-        value={values.date}
-        onChangeText={change('date')}
-        error={errors.date}
-        disabled={saving}
+        {...field('date')}
         keyboardType="numbers-and-punctuation"
         returnKeyType="done"
         onSubmitEditing={save}
