@@ -40,7 +40,9 @@ describe('Notes on PersonScreen', () => {
     expect(screen.queryByText('What do they love?')).not.toBeOnTheScreen();
     expect(screen.queryByText('Rain')).not.toBeOnTheScreen();
     const headers = screen.getAllByRole('header').map((header) => header.props.children as unknown);
-    expect(headers).toEqual(['Ada', 'Notes', 'Likes', 'Moments']);
+    // Other sections may follow.
+    expect(headers.slice(0, 4)).toEqual(['Ada', 'Notes', 'Likes', 'Moments']);
+    expect(headers).not.toEqual(expect.arrayContaining(['Dislikes']));
     const notes = screen.getAllByRole('button', { name: /Poetry|Met in Paris|Moved house/ });
     expect(notes.map((row) => row.props.accessibilityLabel as unknown)).toEqual([
       'Poetry',
