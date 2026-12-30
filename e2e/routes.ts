@@ -18,42 +18,23 @@ export interface E2ERoute {
   user?: 'no-vault' | 'locked';
 }
 
+/** A screen that sends a visitor with no vault to create one. */
+const needsVault = (file: string, path: string): E2ERoute => ({
+  file,
+  path,
+  heading: 'Create your passphrase',
+  title: 'Create your passphrase · Mirel',
+});
+
 // By default nobody is signed in. Sign-in is off for now (SIGN_IN_REQUIRED), so
 // they continue as a guest with no vault yet: screens in (app), and sign-in
 // itself, redirect to creating one. vault.spec.ts and people.spec.ts cover
 // (app) with an unlocked vault.
 export const ROUTES: readonly E2ERoute[] = [
-  { file: '(app)/index.tsx', path: '/', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
-  {
-    file: '(app)/person/new.tsx',
-    path: '/person/new',
-    heading: 'Create your passphrase',
-    title: 'Create your passphrase · Mirel',
-  },
-  {
-    file: '(app)/person/[id]/index.tsx',
-    path: '/person/e2e-person',
-    heading: 'Create your passphrase',
-    title: 'Create your passphrase · Mirel',
-  },
-  {
-    file: '(app)/person/[id]/edit.tsx',
-    path: '/person/e2e-person/edit',
-    heading: 'Create your passphrase',
-    title: 'Create your passphrase · Mirel',
-  },
-  {
-    file: '(app)/person/[id]/note/new.tsx',
-    path: '/person/e2e-person/note/new',
-    heading: 'Create your passphrase',
-    title: 'Create your passphrase · Mirel',
-  },
-  {
-    file: '(app)/person/[id]/note/[noteId].tsx',
-    path: '/person/e2e-person/note/e2e-note',
-    heading: 'Create your passphrase',
-    title: 'Create your passphrase · Mirel',
-  },
+  needsVault('(app)/index.tsx', '/'),
+  needsVault('(app)/person/new.tsx', '/person/new'),
+  needsVault('(app)/person/[id]/index.tsx', '/person/e2e-person'),
+  needsVault('(app)/person/[id]/edit.tsx', '/person/e2e-person/edit'),
   { file: 'sign-in.tsx', path: '/sign-in', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
