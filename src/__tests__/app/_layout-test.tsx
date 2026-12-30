@@ -8,10 +8,12 @@ import { Text } from 'react-native';
 
 import RootLayout from '@/app/_layout';
 import AppLayout from '@/app/(app)/_layout';
-import HomeScreen from '@/app/(app)/index';
 import UnlockScreen from '@/app/unlock';
 
 import { createFakeAuth, fakeSession, type FakeAuth } from '../../../test/fake-auth';
+import { GUEST_USER_ID } from '@/hooks/use-account';
+import { createLocalVaultBackend } from '@/lib/vault';
+
 import { createFakeBackend, createTestVault, type FakeBackend } from '../../../test/fake-vault';
 
 jest.mock('expo-router', () => ({
@@ -37,9 +39,14 @@ const mockBackend: { current: FakeBackend | null } = { current: null };
 jest.mock('@/lib/vault/backend', () => ({ createSupabaseVaultBackend: () => mockBackend.current }));
 
 const mockDispose = jest.fn();
-jest.mock('@/lib/sync/app-session', () => ({
-  openAppSyncSession: () => Promise.resolve({ start: () => Promise.resolve(), dispose: mockDispose }),
-}));
+const mockOpened = jest.fn<undefined, [string]>();
+jest.mock('@/lib/sync/app-session', () => {
+  const opener = (kind: string) => (userId: string) => {
+    mockOpened(`${kind}:${userId}`);
+    return Promise.resolve({ start: () => Promise.resolve(), dispose: mockDispose });
+  };
+  return { openAppSyncSession: opener('server'), openLocalSyncSession: opener('device') };
+});
 
 // The root layout needs a real router, so it renders through Expo Router's
 // test renderer instead of renderWithProviders. ObserveRoot.wrap returns a
@@ -60,7 +67,11 @@ const PHRASE = 'correct horse battery';
 const routes = {
   _layout: Layout,
   '(app)/_layout': AppLayout,
-  '(app)/index': HomeScreen,
+  // The people screens read through the sync session; they have their own tests.
+  '(app)/index': () => <Text accessibilityRole="header">People</Text>,
+  '(app)/person/new': () => <Text accessibilityRole="header">Add a person</Text>,
+  '(app)/person/[id]/index': () => <Text accessibilityRole="header">Person</Text>,
+  '(app)/person/[id]/edit': () => <Text accessibilityRole="header">Edit person</Text>,
   'sign-in': SignInStub,
   'create-vault': () => <Text accessibilityRole="header">Create vault</Text>,
   unlock: UnlockScreen,
@@ -108,15 +119,39 @@ describe('RootLayout', () => {
     expect(hide).not.toHaveBeenCalled();
 
     await fake.emit('SIGNED_OUT', null);
-    expect(screen.getByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
+    // Sign-in is off for now: they continue as a guest, starting with a passphrase.
+    expect(await screen.findByRole('header', { name: 'Create vault' })).toBeOnTheScreen();
     expect(hide).toHaveBeenCalled();
   });
 
-  it('sends signed-out people to sign in, whatever they open', async () => {
+  it('lets signed-out people in as a guest without contacting the server, whatever they open', async () => {
+    const server = createFakeBackend();
+    mockBackend.current = server;
     setUpAuth();
-    await renderRouter(routes, { initialUrl: '/unlock' });
-    expect(await screen.findByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
-    expect(screen).toHavePathname('/sign-in');
+    await renderRouter(routes, { initialUrl: '/sign-in' });
+    expect(await screen.findByRole('header', { name: 'Create vault' })).toBeOnTheScreen();
+    expect(screen).toHavePathname('/create-vault');
+    expect(server.fetchBundle).not.toHaveBeenCalled();
+  });
+
+  it("opens a guest's vault from this device, with data that stays on the device", async () => {
+    // A fresh device: setUpAuth gives the app an empty localStorage.
+    setUpAuth();
+    const { controller } = createTestVault(createFakeBackend(), {
+      userId: GUEST_USER_ID,
+      backend: createLocalVaultBackend(localStorage, GUEST_USER_ID),
+    });
+    await controller.start();
+    await controller.finishCreate(await controller.create(PHRASE));
+    mockOpened.mockClear();
+
+    await renderRouter(routes, { initialUrl: '/' });
+    expect(await screen.findByRole('header', { name: 'Unlock Mirel' })).toBeOnTheScreen();
+    await unlock();
+
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
+    expect(mockOpened).toHaveBeenCalledWith(`device:${GUEST_USER_ID}`);
+    expect(mockOpened).not.toHaveBeenCalledWith(expect.stringMatching(/^server:/));
   });
 
   it('sends signed-in people without a vault to create one', async () => {
@@ -132,12 +167,13 @@ describe('RootLayout', () => {
     await renderRouter(routes, { initialUrl: '/' });
     expect(await screen.findByRole('header', { name: 'Unlock Mirel' })).toBeOnTheScreen();
     await unlock();
-    expect(await screen.findByRole('header', { name: 'Mirel' })).toBeOnTheScreen();
+    expect(await screen.findByRole('header', { name: 'People' })).toBeOnTheScreen();
     expect(screen).toHavePathname('/');
 
     mockDispose.mockClear();
     await fake.emit('SIGNED_OUT', null);
-    expect(await screen.findByRole('header', { name: 'Sign in' })).toBeOnTheScreen();
+    // Their vault and data close; the app continues as a guest.
+    expect(await screen.findByRole('header', { name: 'Create vault' })).toBeOnTheScreen();
     expect(mockDispose).toHaveBeenCalledTimes(1);
   });
 
@@ -171,7 +207,7 @@ describe('RootLayout', () => {
     it('shows the retry screen, and recovers on retry', async () => {
       const user = userEvent.setup();
       setUpAuth();
-      await renderRouter({ ...routes, 'sign-in': FlakyScreen });
+      await renderRouter({ ...routes, 'create-vault': FlakyScreen });
 
       expect(await screen.findByRole('header', { name: 'Something went wrong' })).toBeOnTheScreen();
 

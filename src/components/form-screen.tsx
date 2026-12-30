@@ -5,7 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Column, Spacing } from '@/constants/theme';
 
 export interface FormScreenProps {
   title: string;
@@ -35,13 +35,5 @@ export function FormScreen({ title, children }: Readonly<FormScreenProps>) {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  content: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    gap: Spacing.four,
-    padding: Spacing.four,
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
-  },
+  content: { ...Column, flexGrow: 1, justifyContent: 'center', gap: Spacing.four, padding: Spacing.four },
 });

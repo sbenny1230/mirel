@@ -16,6 +16,9 @@ heading structure and landmarks.
 - `vault.spec.ts`: the whole vault journey with real encryption: create it,
   reload and unlock, then recover it with the code. Checks that no passphrase
   or recovery code is sent or stored.
+- `people.spec.ts`: add, view, edit and delete a person on top of a new vault,
+  with an axe scan of each people screen. Checks that nothing readable about the
+  person is pushed to the server.
 
 Each test runs twice, in the `light` and `dark` colour schemes.
 

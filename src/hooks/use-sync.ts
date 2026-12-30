@@ -44,6 +44,22 @@ export function useEntities(kind?: string, spaceId?: string): readonly Entity[] 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+/**
+ * Whether the local store has loaded, so an empty `useEntities` result really
+ * means "no records" rather than "not read yet". Never waits for the network.
+ */
+export function useSyncLoaded(): boolean {
+  const engine = useSyncEngine();
+  const subscribe = useCallback((listener: () => void) => engine?.subscribe(listener) ?? noopSubscribe(), [engine]);
+  const getSnapshot = useCallback(() => engine?.isLoaded ?? false, [engine]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** True for a guest, whose data stays on this device and never syncs. */
+export function useSyncLocalOnly(): boolean {
+  return useSyncContext().localOnly;
+}
+
 /** Online/offline, syncing, pending changes and the last error, for status UI. */
 export function useSyncStatus(): SyncStatus {
   const { session, openError } = useSyncContext();

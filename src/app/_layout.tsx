@@ -10,10 +10,9 @@ import { SessionProvider } from '@/components/session-provider';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VaultProvider } from '@/components/vault-provider';
-import { useSession } from '@/hooks/use-session';
+import { useAccount, type Account } from '@/hooks/use-account';
 import { useTheme } from '@/hooks/use-theme';
 import { useVaultContext } from '@/hooks/use-vault';
-import type { SessionState } from '@/lib/auth';
 import type { VaultState } from '@/lib/vault';
 
 // EAS Observe: startup and per-route performance, unhandled JS errors and
@@ -37,9 +36,9 @@ void SplashScreen.preventAutoHideAsync();
 type Entry = 'sign-in' | 'create-vault' | 'unlock' | '(app)';
 
 /** The one place someone belongs right now, or null while that's being worked out. */
-function entryFor(session: SessionState, vault: VaultState): Entry | null {
-  if (session.status === 'loading') return null;
-  if (session.status === 'signed-out') return 'sign-in';
+function entryFor(account: Account, vault: VaultState): Entry | null {
+  if (account.status === 'loading') return null;
+  if (account.status === 'none') return 'sign-in';
   switch (vault.status) {
     case 'none':
       return 'create-vault';
@@ -54,16 +53,17 @@ function entryFor(session: SessionState, vault: VaultState): Entry | null {
 }
 
 /**
- * Who can see what: signed out → sign-in; signed in with no vault → create
- * one; vault locked → unlock or recover; unlocked → the app. The web sign-in
+ * Who can see what: signed out → sign-in, unless sign-in is off (see
+ * SIGN_IN_REQUIRED), when they continue as a guest on this device; no vault →
+ * create one; vault locked → unlock or recover; unlocked → the app. The web sign-in
  * callback is open to everyone. Screens that need the vault go in `(app)`.
  */
 function RootNavigator() {
-  const { state: session } = useSession();
+  const account = useAccount();
   const { state: vault, controller } = useVaultContext();
   const theme = useTheme();
-  const entry = entryFor(session, vault);
-  const unavailable = session.status === 'signed-in' && vault.status === 'unavailable';
+  const entry = entryFor(account, vault);
+  const unavailable = account.status === 'ready' && vault.status === 'unavailable';
   const settled = entry !== null || unavailable;
 
   useEffect(() => {
