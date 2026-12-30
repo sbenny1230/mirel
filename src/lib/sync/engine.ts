@@ -1,6 +1,6 @@
 import { decryptJson, encryptJson, type Sodium } from '../crypto';
 import { HybridLogicalClock } from './hlc';
-import { maxClock, mergePayloads } from './merge';
+import { maxClock, mergePayloads, minClock } from './merge';
 import type {
   Entity,
   Fields,
@@ -52,6 +52,8 @@ const MAX_PUSH_ROUNDS = 5;
 export class SyncEngine {
   private readonly entities = new Map<string, Entity>();
   private readonly payloads = new Map<string, RecordPayload>();
+  /** Each entity's earliest field stamp, for ordering. */
+  private readonly created = new Map<string, string>();
   /** Records we hold but can't decrypt yet (e.g. key not loaded). */
   private readonly locked = new Set<string>();
   private readonly listeners = new Set<Listener>();
@@ -71,6 +73,7 @@ export class SyncEngine {
   async init(): Promise<void> {
     this.entities.clear();
     this.payloads.clear();
+    this.created.clear();
     this.locked.clear();
     for (const record of await this.opts.store.getAll()) this.loadIntoMemory(record);
     this.loaded = true;
@@ -106,12 +109,17 @@ export class SyncEngine {
     return this.entities.get(id);
   }
 
+  /**
+   * Oldest first, by each record's earliest field stamp. That is when it was
+   * created, as long as one field is never edited (e.g. a note's `personId`),
+   * so every device lists records in the same order.
+   */
   list(kind?: string, spaceId?: string): Entity[] {
     const out: Entity[] = [];
     for (const e of this.entities.values()) {
       if ((kind === undefined || e.kind === kind) && (spaceId === undefined || e.spaceId === spaceId)) out.push(e);
     }
-    return out;
+    return out.sort((a, b) => this.compareCreated(a, b));
   }
 
   async pendingCount(): Promise<number> {
@@ -339,6 +347,7 @@ export class SyncEngine {
     if (!payload) {
       this.entities.delete(record.id);
       this.payloads.delete(record.id);
+      this.created.delete(record.id);
       this.locked.add(record.id);
       return;
     }
@@ -352,15 +361,23 @@ export class SyncEngine {
     if (record.deleted || !payload) {
       this.entities.delete(record.id);
       this.payloads.delete(record.id);
+      this.created.delete(record.id);
       return;
     }
     this.payloads.set(record.id, payload);
+    this.created.set(record.id, minClock(payload) ?? '');
     this.entities.set(record.id, {
       id: record.id,
       spaceId: record.spaceId,
       kind: payload.kind,
       fields: payload.fields,
     });
+  }
+
+  private compareCreated(a: Entity, b: Entity): number {
+    const [createdA, createdB] = [this.created.get(a.id) ?? '', this.created.get(b.id) ?? ''];
+    if (createdA === createdB) return 0;
+    return createdA < createdB ? -1 : 1;
   }
 
   private tryDecrypt(record: LocalRecord): RecordPayload | null {

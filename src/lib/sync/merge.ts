@@ -32,3 +32,9 @@ export function maxClock(payload: RecordPayload): string | undefined {
   for (const c of Object.values(payload.clocks)) if (max === undefined || c > max) max = c;
   return max;
 }
+
+export function minClock(payload: RecordPayload): string | undefined {
+  let min: string | undefined;
+  for (const c of Object.values(payload.clocks)) if (min === undefined || c < min) min = c;
+  return min;
+}

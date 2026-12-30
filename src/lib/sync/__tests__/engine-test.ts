@@ -54,6 +54,38 @@ const snapshot = (d: Device) =>
     .sort((a, b) => a.id.localeCompare(b.id));
 
 describe('SyncEngine', () => {
+  it('lists records oldest first on every device, even after an edit', async () => {
+    const phone = await device('phone');
+    const laptop = await device('laptop');
+    const add = async (text: string) => {
+      phone.clock.t += 1000;
+      return phone.engine.create(SPACE, 'note', { personId: 'p', text });
+    };
+    const first = await add('first');
+    const second = await add('second');
+    const third = await add('third');
+    await phone.engine.sync();
+    // Pushed last, so another device pulls it last.
+    phone.clock.t += 1000;
+    await phone.engine.update(first, { text: 'first, edited' });
+    await phone.engine.sync();
+    await laptop.engine.sync();
+
+    const ids = (d: Device) => d.engine.list('note').map((e) => e.id);
+    expect(ids(phone)).toEqual([first, second, third]);
+    expect(ids(laptop)).toEqual([first, second, third]);
+
+    await phone.engine.remove(second);
+    expect(ids(phone)).toEqual([first, third]);
+  });
+
+  it('still lists records that carry no field stamps', async () => {
+    const phone = await device('phone');
+    const empty = await phone.engine.create(SPACE, 'note', {});
+    const alsoEmpty = await phone.engine.create(SPACE, 'note', {});
+    expect(phone.engine.list().map((e) => e.id)).toEqual([empty, alsoEmpty]);
+  });
+
   it('creates offline, then syncs to another device', async () => {
     const phone = await device('phone');
     const laptop = await device('laptop');
