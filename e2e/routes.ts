@@ -32,6 +32,8 @@ const needsVault = (file: string, path: string): E2ERoute => ({
 // (app) with an unlocked vault.
 export const ROUTES: readonly E2ERoute[] = [
   needsVault('(app)/index.tsx', '/'),
+  needsVault('(app)/person/[id]/gift/new.tsx', '/person/e2e-person/gift/new'),
+  needsVault('(app)/person/[id]/gift/[giftId].tsx', '/person/e2e-person/gift/e2e-gift'),
   needsVault('(app)/person/new.tsx', '/person/new'),
   needsVault('(app)/person/[id]/index.tsx', '/person/e2e-person'),
   needsVault('(app)/person/[id]/edit.tsx', '/person/e2e-person/edit'),
