@@ -3,4 +3,4 @@ export * from './people';
 export * from './repository';
 export * from './spaces';
 export * from './types';
-export { ValidationError, daysInMonth, validateSpaceMeta, type ValidationCode } from './validation';
+export { ValidationError, daysInMonth, type ValidationCode } from './validation';

@@ -1,4 +1,4 @@
-import { use, useMemo } from 'react';
+import { use, useMemo, useRef } from 'react';
 
 import { SpaceContext, type SpaceContextValue } from '@/components/space-provider';
 import { useEntities, useSpaceIds, useSpaceMaker, useSyncEngine } from '@/hooks/use-sync';
@@ -26,13 +26,17 @@ export function useCreateSpace(): ((name: string) => Promise<void>) | null {
   const engine = useSyncEngine();
   const makeSpace = useSpaceMaker();
   const { selectSpace } = useSelectedSpace();
+  /** Made, but naming it failed: trying again names this one instead of making another. */
+  const unnamed = useRef<string | null>(null);
   return useMemo(() => {
     if (!engine || !makeSpace) return null;
     return async (input) => {
       // Checked before anything is made, so a bad name can't leave a nameless space behind.
       const { name } = validateSpaceMeta({ name: input });
-      const spaceId = await makeSpace();
+      const spaceId = unnamed.current ?? (await makeSpace());
+      unnamed.current = spaceId;
       await new ModelRepository(engine, spaceId).nameSpace(name);
+      unnamed.current = null;
       selectSpace(spaceId);
     };
   }, [engine, makeSpace, selectSpace]);

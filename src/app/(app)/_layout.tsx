@@ -6,15 +6,6 @@ import { openAppSyncSession, openLocalSyncSession } from '@/lib/sync/app-session
 import { useAccount } from '@/hooks/use-account';
 import { useVaultState } from '@/hooks/use-vault';
 
-/** The synced data, and which space of it the screens show. */
-function DataProviders({ children, ...sync }: Readonly<SyncProviderProps>) {
-  return (
-    <SyncProvider {...sync}>
-      <SpaceProvider>{children}</SpaceProvider>
-    </SyncProvider>
-  );
-}
-
 /**
  * Every screen in this folder needs an unlocked vault; the root layout guards
  * the whole folder. Leaving it (lock, sign-out) stops sync and wipes the keys.
@@ -41,5 +32,14 @@ export default function AppLayout() {
         <Stack.Screen name="person/[id]/edit" options={{ presentation: 'modal' }} />
       </Stack>
     </DataProviders>
+  );
+}
+
+/** The synced data, and which space of it the screens show. */
+function DataProviders({ children, ...sync }: Readonly<SyncProviderProps>) {
+  return (
+    <SyncProvider {...sync}>
+      <SpaceProvider>{children}</SpaceProvider>
+    </SyncProvider>
   );
 }

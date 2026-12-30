@@ -5,7 +5,7 @@ import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { ChoiceField } from '@/components/choice-field';
+import { ChoiceField, type Choice } from '@/components/choice-field';
 import { LoadingScreen } from '@/components/loading-screen';
 import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
@@ -61,14 +61,10 @@ function SpaceSwitcher() {
   const spaces = useSpaces();
   const { spaceId, selectSpace } = useSelectedSpace();
   if (spaces.length < 2) return null;
+  const choices: Choice<string>[] = spaces.map(({ id, name }) => ({ value: id, label: name }));
   return (
     <View style={styles.switcher}>
-      <ChoiceField
-        label="Space"
-        choices={spaces.map(({ id, name }) => ({ value: id, label: name }))}
-        value={spaceId}
-        onChange={selectSpace}
-      />
+      <ChoiceField label="Space" choices={choices} value={spaceId} onChange={selectSpace} />
     </View>
   );
 }

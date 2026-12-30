@@ -2,9 +2,11 @@ import type { Entity } from '../sync';
 import { parseSpaceMeta } from './parse';
 import type { SpaceMeta } from './types';
 
-export const PERSONAL_SPACE_NAME = 'My people';
+export { validateSpaceMeta } from './validation';
+
+const PERSONAL_SPACE_NAME = 'My people';
 /** Until its name reaches this device. */
-export const UNNAMED_SPACE = 'Shared space';
+const UNNAMED_SPACE = 'Shared space';
 
 export interface Space {
   id: string;

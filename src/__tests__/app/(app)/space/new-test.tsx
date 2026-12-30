@@ -63,6 +63,19 @@ describe('NewSpaceScreen', () => {
     expect(device.session.getSpaceIds()).toHaveLength(1);
   });
 
+  it('names the space it already made when only naming it failed', async () => {
+    const { device, user } = await renderForm();
+    jest.spyOn(device.engine, 'create').mockRejectedValueOnce(new Error('disk full'));
+
+    await user.type(screen.getByLabelText('Name'), 'Family');
+    await user.press(screen.getByRole('button', { name: 'Create space' }));
+    expect(screen.getByRole('alert')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Create space' }));
+
+    expect(screen.getByRole('radio', { name: 'Family' })).toBeChecked();
+    expect(device.session.getSpaceIds()).toHaveLength(2);
+  });
+
   it('closes on Cancel', async () => {
     const { device, user } = await renderForm();
 
