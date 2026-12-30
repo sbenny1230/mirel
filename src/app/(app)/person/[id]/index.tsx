@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
 import { DeleteAction } from '@/components/delete-action';
 import { SyncStatus } from '@/components/sync-status';
+import { GiftsSection } from '@/components/gifts-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WithPerson } from '@/components/with-person';
@@ -53,6 +54,7 @@ export default function PersonScreen() {
               {person.nickname ? <Detail label="Nickname" value={person.nickname} /> : null}
               {person.relationship ? <Detail label="Relationship" value={person.relationship} /> : null}
               {/* Notes, dates and gift ideas go here in later stories. */}
+              <GiftsSection personId={person.id} repository={repository} />
               <View style={styles.actions}>
                 <Button
                   label="Edit"
