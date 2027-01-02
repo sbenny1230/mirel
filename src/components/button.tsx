@@ -11,16 +11,26 @@ export interface ButtonProps {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   busy?: boolean;
+  /** For screen readers, when `label` alone is unclear. Start it with `label`. */
+  accessibilityLabel?: string;
 }
 
 /** A full-width button. */
-export function Button({ label, onPress, variant = 'primary', disabled = false, busy = false }: Readonly<ButtonProps>) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  busy = false,
+  accessibilityLabel = label,
+}: Readonly<ButtonProps>) {
   const theme = useTheme();
   const [background, text] =
     variant === 'primary' ? [theme.text, theme.background] : [theme.backgroundSelected, theme.text];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, busy }}
       disabled={disabled}
       onPress={onPress}

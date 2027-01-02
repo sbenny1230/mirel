@@ -54,4 +54,7 @@ export const ROUTES: readonly E2ERoute[] = [
     title: 'Use your recovery code · Mirel',
     user: 'locked',
   },
+  // Gifts on a person's page.
+  needsVault('(app)/person/[id]/gift/new.tsx', '/person/e2e-person/gift/new'),
+  needsVault('(app)/person/[id]/gift/[giftId].tsx', '/person/e2e-person/gift/e2e-gift'),
 ];

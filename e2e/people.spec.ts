@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, TestInfo } from '@playwright/test';
 
 import { expectNoBlockingAxeViolations } from './axe';
 import { expect, test } from './fixtures';
@@ -13,6 +13,27 @@ async function createGuestVault(page: Page) {
   await choosePassphrase(page, PHRASE, 'Continue');
   await confirmRecoveryCode(page, await readRecoveryGroups(page));
   await expect(page.getByRole('heading', { name: 'People', exact: true })).toBeVisible();
+}
+
+/** From a person's screen and back to it. */
+async function addAndBuyGift(page: Page, testInfo: TestInfo) {
+  await page.getByRole('button', { name: 'Add gift idea' }).click();
+  await expect(page).toHaveTitle('Add a gift idea · Mirel');
+  await page.getByRole('textbox', { name: 'Gift' }).fill('Fountain pen');
+  await page.getByRole('textbox', { name: 'Link' }).fill('javascript:alert(1)');
+  await page.getByRole('button', { name: 'Save gift' }).click();
+  await expect(page.getByText('Link must be a web address starting with http:// or https://.')).toBeVisible();
+  await expectNoBlockingAxeViolations(page, testInfo, 'add gift (with an error)');
+  await page.getByRole('textbox', { name: 'Link' }).fill('https://shop.example/pen');
+  await page.getByRole('button', { name: 'Save gift' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Ideas' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mark bought: Fountain pen' }).click();
+  await expect(page.getByRole('heading', { name: 'Bought' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mark given: Fountain pen' }).click();
+  await page.getByRole('button', { name: 'Given (1)', expanded: false }).click();
+  await expect(page.getByRole('button', { name: 'Open link: Fountain pen' })).toBeVisible();
+  await expectNoBlockingAxeViolations(page, testInfo, 'person (with a gift)');
 }
 
 /** Every request to Supabase's database API, to prove a guest sends none. */
@@ -56,6 +77,8 @@ test('a guest can add, view, edit and delete a person, all on the device', async
   await expect(page.getByRole('heading', { name: 'Ada Lovelace', exact: true })).toBeVisible();
   await expect(page).toHaveTitle('Person · Mirel');
   await expectNoBlockingAxeViolations(page, testInfo, 'person');
+
+  await addAndBuyGift(page, testInfo);
 
   await page.getByRole('button', { name: 'Edit' }).click();
   await expect(page.getByRole('heading', { name: 'Edit person' })).toBeVisible();

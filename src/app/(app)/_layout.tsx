@@ -6,6 +6,13 @@ import { openAppSyncSession, openLocalSyncSession } from '@/lib/sync/app-session
 import { useAccount } from '@/hooks/use-account';
 import { useVaultState } from '@/hooks/use-vault';
 
+/** Full height, so the fields and buttons fit above the keyboard. */
+const formSheet = {
+  presentation: 'formSheet' as const,
+  sheetAllowedDetents: [1],
+  sheetGrabberVisible: true,
+};
+
 /**
  * Every screen in this folder needs an unlocked vault; the root layout guards
  * the whole folder. Leaving it (lock, sign-out) stops sync and wipes the keys.
@@ -27,6 +34,8 @@ export default function AppLayout() {
         <Stack.Screen name="index" />
         <Stack.Screen name="space/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]/index" />
+        <Stack.Screen name="person/[id]/gift/new" options={formSheet} />
+        <Stack.Screen name="person/[id]/gift/[giftId]" options={formSheet} />
         {/* Forms slide up over the screen they came from. */}
         <Stack.Screen name="person/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]/edit" options={{ presentation: 'modal' }} />
