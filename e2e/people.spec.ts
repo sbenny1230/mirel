@@ -74,3 +74,32 @@ test('a guest can add, view, edit and delete a person, all on the device', async
   expect(sent).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
+
+test('the appearance setting switches light and dark, and survives a reload', async ({
+  page,
+  consoleErrors,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  await createGuestVault(page);
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
+  await expect(page).toHaveTitle('Appearance · Mirel');
+  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked();
+  await expectNoBlockingAxeViolations(page, testInfo, 'appearance');
+
+  // Pick the opposite of the browser's scheme, so the change is visible either way.
+  const other = testInfo.project.name === 'dark' ? 'Light' : 'Dark';
+  await page.getByRole('radio', { name: other }).click();
+  await expect(page.getByRole('radio', { name: other })).toBeChecked();
+  await expectNoBlockingAxeViolations(page, testInfo, `appearance (${other.toLowerCase()} chosen)`);
+
+  // Saved on the device: still chosen after a reload and unlock.
+  await page.reload();
+  await page.getByRole('textbox', { name: 'Passphrase', exact: true }).fill(PHRASE);
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: other })).toBeChecked();
+
+  expect(consoleErrors).toEqual([]);
+});
