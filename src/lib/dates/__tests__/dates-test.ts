@@ -1,5 +1,13 @@
 import { daysInMonthOf, formatCalendarDate, toDayNumber } from '../calendar-date';
-import { daysUntil, nextOccurrence, parseCalendarDate, turningAge, upcoming, type UpcomingCandidate } from '..';
+import {
+  daysUntil,
+  displayCalendarDate,
+  nextOccurrence,
+  parseCalendarDate,
+  turningAge,
+  upcoming,
+  type UpcomingCandidate,
+} from '..';
 
 describe('parseCalendarDate', () => {
   it.each([
@@ -123,6 +131,20 @@ describe('turningAge', () => {
 
   it('rejects an invalid date', () => {
     expect(() => turningAge({ month: 1, day: 1, year: 2000 }, '2026-02-30')).toThrow(RangeError);
+  });
+});
+
+describe('displayCalendarDate', () => {
+  it.each([
+    ['2026-12-09', 'en-GB', '9 December 2026'],
+    ['2026-01-01', 'en-US', 'January 1, 2026'],
+    ['2024-02-29', 'fr-FR', '29 février 2024'],
+  ])('writes %s in words for %s', (date, locale, words) => {
+    expect(displayCalendarDate(date, locale)).toBe(words);
+  });
+
+  it("copes with year 0, which the model's own check lets through", () => {
+    expect(() => displayCalendarDate('0000-01-01', 'en-GB')).not.toThrow();
   });
 });
 

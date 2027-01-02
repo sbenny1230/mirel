@@ -14,7 +14,14 @@ import { useTheme } from '@/hooks/use-theme';
 
 export interface TextFieldProps extends Pick<
   TextInputProps,
-  'autoCapitalize' | 'autoFocus' | 'returnKeyType' | 'onSubmitEditing' | 'submitBehavior' | 'maxLength'
+  | 'autoCapitalize'
+  | 'autoFocus'
+  | 'returnKeyType'
+  | 'onSubmitEditing'
+  | 'submitBehavior'
+  | 'maxLength'
+  | 'multiline'
+  | 'keyboardType'
 > {
   label: string;
   ref?: Ref<TextInputInstance>;
@@ -22,17 +29,20 @@ export interface TextFieldProps extends Pick<
   onChangeText: (value: string) => void;
   /** Shown and announced under the field. */
   error?: string | undefined;
+  /** What to type, shown under the label and read out with the field. */
+  help?: string;
   required?: boolean;
   disabled?: boolean;
 }
 
-/** A labelled single-line text field with an inline, announced error. */
+/** A labelled text field with an inline, announced error. */
 export function TextField({
   label,
   ref,
   value,
   onChangeText,
   error,
+  help,
   required = false,
   disabled = false,
   ...input
@@ -50,10 +60,15 @@ export function TextField({
         {label}
         {required ? '' : ' (optional)'}
       </ThemedText>
+      {help ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          {help}
+        </ThemedText>
+      ) : null}
       <TextInput
         ref={ref}
         accessibilityLabel={label}
-        accessibilityHint={error ?? (required ? 'Required' : undefined)}
+        accessibilityHint={error ?? help ?? (required ? 'Required' : undefined)}
         value={value}
         onChangeText={onChangeText}
         editable={!disabled}
@@ -61,6 +76,7 @@ export function TextField({
         autoCorrect={false}
         style={[
           styles.input,
+          input.multiline && styles.multiline,
           {
             color: theme.text,
             backgroundColor: theme.surface,
@@ -88,4 +104,5 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     fontSize: 16,
   },
+  multiline: { minHeight: 120, textAlignVertical: 'top' },
 });

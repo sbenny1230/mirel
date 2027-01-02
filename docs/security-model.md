@@ -69,6 +69,8 @@ Someone who isn't signed in uses Mirel as a guest on this device:
   unencrypted, exactly as for an account.
 - The vault bundle (ciphertext and a public key) is kept in on-device storage
   instead of the server (`createLocalVaultBackend`).
+- They can make more spaces. Each space's key is sealed to their own public key
+  and kept on the device next to the vault bundle; the opened key is never stored.
 - Their records go into the same encrypted on-device database, but the sync
   session never goes online and has no server transport, so nothing is sent.
 - A guest's data can't move to another device or to an account yet. Changes
@@ -83,6 +85,12 @@ To require sign-in again, set `SIGN_IN_REQUIRED` to `true`.
 - Clients can only _read_ rows in spaces they belong to (RLS). All writes go
   through the `push_records` / `create_space` security-definer functions,
   which check membership and enforce optimistic concurrency.
+- **Spaces:** a new space gets a fresh random key, sealed to the user's own
+  public key before it is saved (`src/lib/sync/create-space.ts`). Its name is an
+  encrypted `space-meta` record, so the server never sees it. "My people" is
+  always shown under that name, whatever records it holds.
+- Space keys are fetched again before each sync, so spaces the user has joined
+  show up without a restart. See known gap 1.
 - **Sharing** (`supabase/migrations/*_sharing_invites.sql`): an invite link
   only lets someone _ask_ to join. The owner approves on their device by
   sealing every space key version to the requester's public key, so a leaked
@@ -155,6 +163,9 @@ A justified exception uses `// nosemgrep: <rule-id> -- <reason>` on the line.
    space, and new writes would use it. The signed grants above must also
    cover key versions, and the client should refuse an unsigned version newer
    than any it has seen.
+   Spaces found this way now also appear in the app's space switcher, under a
+   name the server could choose. Someone who picks a planted space and adds
+   people to it would be writing under a key the server holds.
 2. **Removing a member** must rotate the space key (new version, re-encrypt
    or encrypt-on-next-write). The engine already re-encrypts under the
    current key version on every write.

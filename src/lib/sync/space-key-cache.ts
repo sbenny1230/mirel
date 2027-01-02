@@ -42,15 +42,44 @@ function isSealedSpaceKey(value: unknown): value is SealedSpaceKey {
   );
 }
 
-function readCache(storage: KeyValueStorage, userId: string): SealedSpaceKey[] | null {
+const isSameKey = (a: SealedSpaceKey, b: SealedSpaceKey) => a.spaceId === b.spaceId && a.keyVersion === b.keyVersion;
+
+interface CachedKeys {
+  /** The ones that could be read. */
+  keys: SealedSpaceKey[];
+  /** Whether anything is saved that couldn't be read. */
+  damaged: boolean;
+}
+
+function readCache(storage: KeyValueStorage, userId: string): CachedKeys {
   const raw = storage.getItem(cacheKey(userId));
-  if (!raw) return null;
+  if (!raw) return { keys: [], damaged: false };
   try {
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isSealedSpaceKey) : null;
+    if (!Array.isArray(parsed)) return { keys: [], damaged: true };
+    const keys = parsed.filter(isSealedSpaceKey);
+    return { keys, damaged: keys.length < parsed.length };
   } catch {
-    return null;
+    return { keys: [], damaged: true };
   }
+}
+
+function writeCache(storage: KeyValueStorage, userId: string, keys: readonly SealedSpaceKey[]): void {
+  // Sealed-box ciphertext, not key material: safe to keep on the device.
+  const serialized = JSON.stringify(keys);
+  storage.setItem(cacheKey(userId), serialized);
+}
+
+/**
+ * Adds a new space's sealed key to the ones on this device, so it still opens
+ * offline. Throws rather than replace a list it can't fully read: for a guest,
+ * who has no server, that list is the only copy of their spaces' keys.
+ */
+export function cacheSpaceKey(storage: KeyValueStorage, userId: string, added: SealedSpaceKey): void {
+  const saved = readCache(storage, userId);
+  if (saved.damaged) throw new Error('The saved space keys could not be read');
+  if (saved.keys.some((key) => isSameKey(key, added))) return;
+  writeCache(storage, userId, [...saved.keys, added]);
 }
 
 export interface LoadSpaceKeysOptions {
@@ -65,6 +94,36 @@ export interface LoadSpaceKeysOptions {
 export interface LoadSpaceKeysResult {
   /** True when the server couldn't be reached and the local copy was used. */
   fromCache: boolean;
+  /** How many keys the keyring didn't have before, e.g. for a space just joined. */
+  added: number;
+}
+
+type KeySources = Pick<LoadSpaceKeysOptions, 'userId' | 'sodium' | 'vault' | 'keyring' | 'storage'>;
+
+/**
+ * Opens sealed keys into the keyring and returns how many were new to it.
+ *
+ * A key that fails to open or names the wrong space is skipped rather than
+ * failing the whole load: one bad grant shouldn't lock the user out of the
+ * rest of their data.
+ */
+function openInto({ sodium, vault, keyring }: KeySources, sealedKeys: readonly SealedSpaceKey[]): number {
+  let added = 0;
+  for (const { spaceId, keyVersion, sealed } of sealedKeys) {
+    if (keyring.key(spaceId, keyVersion)) continue;
+    try {
+      keyring.add(spaceId, keyVersion, openSpaceKey(sodium, sealed, spaceId, keyVersion, vault));
+      added++;
+    } catch {
+      // Skipped; see above. Never log the sealed key or the error details.
+    }
+  }
+  return added;
+}
+
+/** Opens the sealed keys saved on this device, without changing what's saved. */
+export function openCachedSpaceKeys(sources: KeySources): void {
+  openInto(sources, readCache(sources.storage, sources.userId).keys);
 }
 
 /**
@@ -74,32 +133,25 @@ export interface LoadSpaceKeysResult {
  * cached on the device, so the app still unlocks its data offline. Only
  * sealed-box ciphertext is stored; opened keys live in the keyring (memory)
  * and are wiped when it's cleared.
- *
- * A key that fails to open or names the wrong space is skipped rather than
- * failing the whole load: one bad grant shouldn't lock the user out of the
- * rest of their data.
  */
 export async function loadSpaceKeys(opts: LoadSpaceKeysOptions): Promise<LoadSpaceKeysResult> {
-  let sealedKeys: SealedSpaceKey[];
-  let fromCache = false;
+  const { storage, userId } = opts;
+  const before = readCache(storage, userId).keys;
+  let fetched: SealedSpaceKey[];
   try {
-    sealedKeys = await opts.fetchSealed();
-    // Sealed-box ciphertext, not key material: safe to keep on the device.
-    const serialized = JSON.stringify(sealedKeys);
-    opts.storage.setItem(cacheKey(opts.userId), serialized);
+    fetched = await opts.fetchSealed();
   } catch (error) {
-    const cached = readCache(opts.storage, opts.userId);
-    if (!cached) throw error;
-    sealedKeys = cached;
-    fromCache = true;
+    if (before.length === 0) throw error;
+    return { fromCache: true, added: openInto(opts, before) };
   }
-  for (const { spaceId, keyVersion, sealed } of sealedKeys) {
-    if (opts.keyring.key(spaceId, keyVersion)) continue;
-    try {
-      opts.keyring.add(spaceId, keyVersion, openSpaceKey(opts.sodium, sealed, spaceId, keyVersion, opts.vault));
-    } catch {
-      // Skipped; see above. Never log the sealed key or the error details.
-    }
+  // A space made while we were asking isn't in the reply. Don't forget it.
+  const madeMeanwhile = readCache(storage, userId).keys.filter(
+    (key) => ![...before, ...fetched].some((known) => isSameKey(known, key)),
+  );
+  try {
+    writeCache(storage, userId, [...fetched, ...madeMeanwhile]);
+  } catch {
+    // Storage is full or blocked. The keys still work now; only opening offline is lost.
   }
-  return { fromCache };
+  return { fromCache: false, added: openInto(opts, fetched) };
 }

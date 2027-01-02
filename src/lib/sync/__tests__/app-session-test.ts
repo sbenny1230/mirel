@@ -1,7 +1,8 @@
 import { addNetworkStateListener, getNetworkStateAsync, NetworkStateType } from 'expo-network';
 import { AppState, type AppStateStatus } from 'react-native';
 
-import { generateSpaceKey, getSodium, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
+import { generateSpaceKey, getSodium, openSpaceKey, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
+import { toBase64 } from '../../crypto/encoding';
 import {
   appForeground,
   expoNetwork,
@@ -44,8 +45,12 @@ jest.mock('../supabase-transport', () => ({
     return mockServer.current.transport();
   },
 }));
+const mockSignedInAs = { current: '' };
+const mockRpc = jest.fn<Promise<{ error: unknown }>, [string, Record<string, string>]>();
 jest.mock('../../supabase', () => ({
   supabase: {
+    auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: mockSignedInAs.current } } } }) },
+    rpc: (name: string, args: Record<string, string>) => mockRpc(name, args),
     from: () => {
       const query = { select: () => query, eq: () => query, overrideTypes: () => mockSpaceKeys() };
       return query;
@@ -74,6 +79,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   items.clear();
+  mockSignedInAs.current = USER;
   mockServer.current = new FakeServer();
   vault = testVault(sodium);
   spaceKey = generateSpaceKey(sodium);
@@ -86,6 +92,11 @@ const serverHasKey = () =>
     data: [{ space_id: SPACE, key_version: 1, sealed_key: sealSpaceKey(sodium, spaceKey, SPACE, 1, vault.publicKey) }],
     error: null,
   });
+const row = (spaceId: string, key: Uint8Array) => ({
+  space_id: spaceId,
+  key_version: 1,
+  sealed_key: sealSpaceKey(sodium, key, spaceId, 1, vault.publicKey),
+});
 const serverUnreachable = () => mockSpaceKeys.mockResolvedValue({ data: null, error: new Error('offline') });
 
 // --- tests -----------------------------------------------------------------
@@ -113,7 +124,7 @@ describe('openAppSyncSession', () => {
     expect(items.get('mirel/device-id')).toBe(first);
   });
 
-  it('opens offline from cached keys, then refreshes them once online', async () => {
+  it('opens offline from cached keys, then asks the server for keys on every sync', async () => {
     serverHasKey();
     (await openAppSyncSession(USER, vault)).dispose();
     serverUnreachable();
@@ -130,7 +141,7 @@ describe('openAppSyncSession', () => {
     await session.sync();
     await session.sync();
 
-    expect(mockSpaceKeys).toHaveBeenCalledTimes(1);
+    expect(mockSpaceKeys).toHaveBeenCalledTimes(2);
     session.dispose();
   });
 
@@ -147,6 +158,108 @@ describe('openAppSyncSession', () => {
 
     expect(session.getStatus().lastError).toBeNull();
     await expect(session.engine.create(SPACE, 'person', { name: 'Ada' })).resolves.toEqual(expect.any(String));
+    session.dispose();
+  });
+});
+
+describe('spaces', () => {
+  const OTHER = '00000000-0000-4000-8000-0000000000bb';
+
+  it('picks up a space joined since the last sync, with the records already in it', async () => {
+    const otherKey = generateSpaceKey(sodium);
+    mockSpaceKeys.mockResolvedValue({ data: [row(SPACE, spaceKey)], error: null });
+    const session = await openAppSyncSession(USER, vault);
+    await session.start();
+    const listener = jest.fn();
+    session.subscribeSpaces(listener);
+    expect(session.getSpaceIds()).toEqual([vault.personalSpace.id, SPACE]);
+
+    // Someone else's device has written to the space.
+    mockSpaceKeys.mockResolvedValue({ data: [row(OTHER, otherKey)], error: null });
+    const theirs = await openAppSyncSession(USER, vault);
+    await theirs.start();
+    const id = await theirs.engine.create(OTHER, 'person', { name: 'Grace' });
+    await theirs.sync();
+    theirs.dispose();
+
+    mockSpaceKeys.mockResolvedValue({ data: [row(SPACE, spaceKey), row(OTHER, otherKey)], error: null });
+    await session.sync();
+
+    expect(session.getSpaceIds()).toEqual([vault.personalSpace.id, SPACE, OTHER]);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(session.engine.get(id)).toMatchObject({ spaceId: OTHER, fields: { name: 'Grace' } });
+    session.dispose();
+  });
+
+  it("doesn't replace this user's saved keys when another tab has switched accounts", async () => {
+    mockSpaceKeys.mockResolvedValue({ data: [row(SPACE, spaceKey)], error: null });
+    (await openAppSyncSession(USER, vault)).dispose();
+    // Row security: someone else's token sees none of this user's keys.
+    mockSignedInAs.current = 'someone-else';
+    mockSpaceKeys.mockResolvedValue({ data: [], error: null });
+
+    (await openAppSyncSession(USER, vault)).dispose();
+    const again = await openAppSyncSession(USER, vault);
+
+    expect(again.getSpaceIds()).toEqual([vault.personalSpace.id, SPACE]);
+    again.dispose();
+  });
+
+  it('makes a space on the server, sending only the sealed key', async () => {
+    mockSpaceKeys.mockResolvedValue({ data: [], error: null });
+    mockRpc.mockImplementation((_name, args) => {
+      const saved = { space_id: args.p_space_id, key_version: 1, sealed_key: args.p_sealed_key };
+      mockSpaceKeys.mockResolvedValue({ data: [saved], error: null });
+      return Promise.resolve({ error: null });
+    });
+    const session = await openAppSyncSession(USER, vault);
+    await session.start();
+
+    const spaceId = await session.createSpace();
+    const id = await session.engine.create(spaceId, 'space-meta', { name: 'Family' });
+    await session.sync();
+
+    const [name, args] = mockRpc.mock.lastCall ?? [];
+    expect(name).toBe('create_space');
+    expect(Object.keys(args ?? {})).toEqual(['p_space_id', 'p_sealed_key']);
+    expect(args?.p_space_id).toBe(spaceId);
+    // What the server got opens to a key that reads the records, but only with the vault.
+    const opened = openSpaceKey(sodium, args?.p_sealed_key ?? '', spaceId, 1, vault);
+    expect(args?.p_sealed_key).not.toContain(toBase64(opened));
+    expect(() => openSpaceKey(sodium, args?.p_sealed_key ?? '', spaceId, 1, testVault(sodium))).toThrow();
+    expect(mockServer.current.records.get(id)?.ciphertext).not.toContain('Family');
+    session.dispose();
+
+    // Offline next time: the sealed copy on this device still opens it.
+    serverUnreachable();
+    const offline = await openAppSyncSession(USER, vault);
+    expect(offline.getSpaceIds()).toContain(spaceId);
+    offline.dispose();
+  });
+
+  it("doesn't add a space the server didn't accept", async () => {
+    mockSpaceKeys.mockResolvedValue({ data: [], error: null });
+    mockRpc.mockResolvedValue({ error: new Error('offline') });
+    const session = await openAppSyncSession(USER, vault);
+
+    await expect(session.createSpace()).rejects.toThrow('offline');
+
+    expect(session.getSpaceIds()).toEqual([vault.personalSpace.id]);
+    session.dispose();
+  });
+
+  it('keeps the space if only the copy on the device could not be saved', async () => {
+    mockSpaceKeys.mockResolvedValue({ data: [], error: null });
+    mockRpc.mockResolvedValue({ error: null });
+    const session = await openAppSyncSession(USER, vault);
+    const setItem = jest.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('storage full');
+    });
+
+    const spaceId = await session.createSpace();
+
+    expect(session.getSpaceIds()).toContain(spaceId);
+    setItem.mockRestore();
     session.dispose();
   });
 });
@@ -250,6 +363,38 @@ describe('openLocalSyncSession', () => {
     expect(session.getStatus()).toMatchObject({ online: false, pendingCount: 1, lastError: null });
     expect(pushes).not.toHaveBeenCalled();
     expect(mockSpaceKeys).not.toHaveBeenCalled();
+    session.dispose();
+  });
+
+  it("keeps a guest's new spaces for next time, sealed, without contacting the server", async () => {
+    mockRpc.mockClear();
+    const session = await openLocalSyncSession('guest', vault);
+    await session.start();
+    const spaceId = await session.createSpace();
+    await expect(session.engine.create(spaceId, 'person', { name: 'Ada' })).resolves.toEqual(expect.any(String));
+    session.dispose();
+
+    const next = await openLocalSyncSession('guest', vault);
+    expect(next.getSpaceIds()).toEqual([vault.personalSpace.id, spaceId]);
+    expect(mockRpc).not.toHaveBeenCalled();
+    next.dispose();
+
+    // Another vault can't open what was saved.
+    const stranger = await openLocalSyncSession('guest', testVault(sodium));
+    expect(stranger.getSpaceIds()).not.toContain(spaceId);
+    stranger.dispose();
+  });
+
+  it("doesn't make a guest's space if its key can't be saved", async () => {
+    const session = await openLocalSyncSession('guest', vault);
+    const setItem = jest.spyOn(localStorage, 'setItem').mockImplementationOnce(() => {
+      throw new Error('storage full');
+    });
+
+    await expect(session.createSpace()).rejects.toThrow('storage full');
+
+    expect(session.getSpaceIds()).toEqual([vault.personalSpace.id]);
+    setItem.mockRestore();
     session.dispose();
   });
 

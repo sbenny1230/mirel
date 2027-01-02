@@ -1,3 +1,4 @@
+export * from './create-space';
 export * from './device-id';
 export * from './engine';
 export * from './hlc';

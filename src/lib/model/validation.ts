@@ -7,6 +7,7 @@ import {
   type NoteInput,
   type OccasionInput,
   type PersonInput,
+  type SpaceMetaInput,
 } from './types';
 
 export type ValidationCode = 'required' | 'invalid' | 'not_found';
@@ -49,6 +50,20 @@ function optionalText(raw: Raw, field: string, label: string): string | undefine
   if (typeof value !== 'string') throw new ValidationError(field, 'invalid', `${label} must be text.`);
   const trimmed = value.trim();
   return trimmed === '' ? undefined : trimmed;
+}
+
+/** Whether a link is a plain web address, so safe to hand to the browser. */
+export function isWebLink(link: string): boolean {
+  return /^https?:\/\/[^\s/?#]\S*$/i.test(link);
+}
+
+/** Only web addresses: `javascript:`, `file:` and app links must never be opened. */
+function optionalLink(raw: Raw, field: string, label: string): string | undefined {
+  const value = optionalText(raw, field, label);
+  if (value !== undefined && !isWebLink(value)) {
+    throw new ValidationError(field, 'invalid', `${label} must be a web address starting with http:// or https://.`);
+  }
+  return value;
 }
 
 function requiredId(raw: Raw, field: string, label: string): string {
@@ -111,6 +126,10 @@ function compact<T extends object>(value: T): Compact<T> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Compact<T>;
 }
 
+export function validateSpaceMeta(raw: Raw): SpaceMetaInput {
+  return { name: requiredText(raw, 'name', 'Name') };
+}
+
 export function validatePerson(raw: Raw): PersonInput {
   return compact({
     name: requiredText(raw, 'name', 'Name'),
@@ -146,7 +165,7 @@ export function validateGift(raw: Raw): GiftInput & { status: NonNullable<GiftIn
   return compact({
     personId: requiredId(raw, 'personId', 'Person'),
     title: requiredText(raw, 'title', 'Gift'),
-    url: optionalText(raw, 'url', 'Link'),
+    url: optionalLink(raw, 'url', 'Link'),
     price: optionalText(raw, 'price', 'Price'),
     status: isAbsent(raw.status) ? 'idea' : oneOf(raw, 'status', 'Status', GIFT_STATUSES),
     occasionId: optionalId(raw, 'occasionId', 'Occasion'),

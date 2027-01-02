@@ -1,10 +1,17 @@
 import { generateSpaceKey, getSodium, sealSpaceKey, type Sodium, type UnlockedVault } from '../../crypto';
 import { getOrCreateDeviceId, type KeyValueStorage } from '../device-id';
 import { MemoryKeyRing } from '../keyring';
-import { fetchSealedSpaceKeys, loadSpaceKeys, type SealedSpaceKey } from '../space-key-cache';
+import {
+  cacheSpaceKey,
+  fetchSealedSpaceKeys,
+  loadSpaceKeys,
+  openCachedSpaceKeys,
+  type SealedSpaceKey,
+} from '../space-key-cache';
 import { testVault } from '../testing/session-fixtures';
 
 const USER = '00000000-0000-4000-8000-000000000001';
+const SLOT = `mirel/sealed-space-keys/${USER}`;
 const DEVICE = '9b2c1a52-3f0e-4c6b-9a8d-2f1e0d3c4b5a';
 
 class MapStorage implements KeyValueStorage {
@@ -67,7 +74,10 @@ describe('loadSpaceKeys', () => {
     const storage = new MapStorage();
     const keyring = new MemoryKeyRing();
 
-    await expect(load(storage, keyring, () => Promise.resolve(sealed))).resolves.toEqual({ fromCache: false });
+    await expect(load(storage, keyring, () => Promise.resolve(sealed))).resolves.toEqual({
+      fromCache: false,
+      added: 2,
+    });
 
     expect(keyring.key('a', 1)).toEqual(a1);
     expect(keyring.currentKey('a')).toEqual({ key: a2, version: 2 });
@@ -84,7 +94,7 @@ describe('loadSpaceKeys', () => {
 
     const result = await load(storage, keyring, () => Promise.reject(new Error('Network request failed')));
 
-    expect(result).toEqual({ fromCache: true });
+    expect(result).toEqual({ fromCache: true, added: 1 });
     expect(keyring.key('a', 1)).toEqual(key);
   });
 
@@ -141,6 +151,101 @@ describe('loadSpaceKeys', () => {
     await load(new MapStorage(), keyring, () => Promise.resolve([sealedFor(vault, 'a', 1, key)]));
 
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it('counts only keys it did not have, and could open', async () => {
+    const key = generateSpaceKey(sodium);
+    const keyring = new MemoryKeyRing();
+    keyring.add('a', 1, key);
+    const sealed = [
+      sealedFor(vault, 'a', 1, key),
+      sealedFor(vault, 'b', 1, key),
+      sealedFor(testVault(sodium), 'c', 1, key),
+    ];
+
+    await expect(load(new MapStorage(), keyring, () => Promise.resolve(sealed))).resolves.toMatchObject({ added: 1 });
+  });
+});
+
+describe('loadSpaceKeys and the copy on the device', () => {
+  const box = (spaceId: string): SealedSpaceKey => ({
+    spaceId,
+    keyVersion: 1,
+    sealed: sealSpaceKey(sodium, generateSpaceKey(sodium), spaceId, 1, vault.publicKey),
+  });
+  const load = (storage: KeyValueStorage, keyring: MemoryKeyRing, fetchSealed: () => Promise<SealedSpaceKey[]>) =>
+    loadSpaceKeys({ userId: USER, sodium, vault, keyring, storage, fetchSealed });
+
+  it('keeps a space made while the server was being asked', async () => {
+    const storage = new MapStorage();
+    cacheSpaceKey(storage, USER, box('left'));
+
+    await load(storage, new MemoryKeyRing(), () => {
+      cacheSpaceKey(storage, USER, box('new'));
+      return Promise.resolve([box('a')]);
+    });
+
+    // 'left' was there before and the server no longer lists it, so it goes.
+    const saved = JSON.parse(storage.getItem(SLOT) ?? '[]') as SealedSpaceKey[];
+    expect(saved.map(({ spaceId }) => spaceId)).toEqual(['a', 'new']);
+  });
+
+  it('still uses the fetched keys when they cannot be saved', async () => {
+    const storage = new MapStorage();
+    jest.spyOn(storage, 'setItem').mockImplementation(() => {
+      throw new Error('storage full');
+    });
+    const keyring = new MemoryKeyRing();
+
+    const result = await load(storage, keyring, () => Promise.resolve([box('a')]));
+
+    expect(result).toEqual({ fromCache: false, added: 1 });
+    expect(keyring.spaceIds()).toEqual(['a']);
+  });
+});
+
+describe('cacheSpaceKey', () => {
+  const a = { spaceId: 'a', keyVersion: 1, sealed: 'box-a' };
+  const b = { spaceId: 'b', keyVersion: 1, sealed: 'box-b' };
+
+  it('adds a key once, for that user only', () => {
+    const storage = new MapStorage();
+
+    cacheSpaceKey(storage, USER, a);
+    cacheSpaceKey(storage, USER, b);
+    cacheSpaceKey(storage, USER, b);
+
+    expect([...storage.items]).toEqual([[SLOT, JSON.stringify([a, b])]]);
+  });
+
+  it.each([
+    ['corrupt', '[{"spaceId":"a"'],
+    ['not a list', '{}'],
+    ['partly in a format it does not know', JSON.stringify([a, { v: 2, box: 'x' }])],
+  ])('refuses to replace a saved list that is %s', (_, raw) => {
+    const storage = new MapStorage();
+    storage.setItem(SLOT, raw);
+
+    expect(() => {
+      cacheSpaceKey(storage, USER, b);
+    }).toThrow('could not be read');
+    expect(storage.getItem(SLOT)).toBe(raw);
+  });
+});
+
+describe('openCachedSpaceKeys', () => {
+  it('opens what it can, and leaves the saved list alone', () => {
+    const key = generateSpaceKey(sodium);
+    const good = { spaceId: 'a', keyVersion: 1, sealed: sealSpaceKey(sodium, key, 'a', 1, vault.publicKey) };
+    const raw = JSON.stringify([{ v: 2 }, good]);
+    const storage = new MapStorage();
+    storage.setItem(SLOT, raw);
+    const keyring = new MemoryKeyRing();
+
+    openCachedSpaceKeys({ userId: USER, sodium, vault, keyring, storage });
+
+    expect(keyring.key('a', 1)).toEqual(key);
+    expect(storage.getItem(SLOT)).toBe(raw);
   });
 });
 

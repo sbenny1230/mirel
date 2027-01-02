@@ -1,7 +1,26 @@
 import type { Entity, Fields, SyncEngine } from '../sync';
-import { KINDS, parseGift, parseNote, parseOccasion, parsePerson } from './parse';
-import type { Gift, GiftInput, Note, NoteInput, Occasion, OccasionInput, Patch, Person, PersonInput } from './types';
-import { ValidationError, validateGift, validateNote, validateOccasion, validatePerson } from './validation';
+import { KINDS, parseGift, parseNote, parseOccasion, parsePerson, parseSpaceMeta } from './parse';
+import type {
+  Gift,
+  GiftInput,
+  Note,
+  NoteInput,
+  Occasion,
+  OccasionInput,
+  Patch,
+  Person,
+  PersonInput,
+  SpaceMeta,
+} from './types';
+import { spaceMetaFor } from './spaces';
+import {
+  ValidationError,
+  validateGift,
+  validateNote,
+  validateOccasion,
+  validatePerson,
+  validateSpaceMeta,
+} from './validation';
 
 /** Thrown when updating a record that doesn't exist (or isn't of that kind). */
 export class RecordNotFoundError extends Error {
@@ -26,6 +45,7 @@ const specs = {
   note: { kind: KINDS.note, parse: parseNote, validate: validateNote },
   occasion: { kind: KINDS.occasion, parse: parseOccasion, validate: validateOccasion },
   gift: { kind: KINDS.gift, parse: parseGift, validate: validateGift },
+  spaceMeta: { kind: KINDS.spaceMeta, parse: parseSpaceMeta, validate: validateSpaceMeta },
 } satisfies Record<string, KindSpec<{ id: string }>>;
 
 /**
@@ -40,6 +60,20 @@ export class ModelRepository {
     private readonly engine: SyncEngine,
     private readonly spaceId: string,
   ) {}
+
+  // --- the space itself ----------------------------------------------------
+
+  /** Names the space, or renames it. */
+  async nameSpace(name: string): Promise<void> {
+    const existing = this.getSpaceMeta();
+    if (existing) await this.update(specs.spaceMeta, existing.id, { name });
+    else await this.create(specs.spaceMeta, { name });
+  }
+
+  /** Null until the space is named, or until its name has synced to this device. */
+  getSpaceMeta(): SpaceMeta | null {
+    return spaceMetaFor(this.spaceId, this.engine.list(KINDS.spaceMeta, this.spaceId));
+  }
 
   // --- people --------------------------------------------------------------
 

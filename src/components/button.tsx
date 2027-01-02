@@ -11,6 +11,8 @@ export interface ButtonProps {
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
   busy?: boolean;
+  /** For screen readers, when `label` alone is unclear. Start it with `label`. */
+  accessibilityLabel?: string;
 }
 
 function opacityFor(disabled: boolean, pressed: boolean) {
@@ -19,13 +21,21 @@ function opacityFor(disabled: boolean, pressed: boolean) {
 }
 
 /** A full-width button. */
-export function Button({ label, onPress, variant = 'primary', disabled = false, busy = false }: Readonly<ButtonProps>) {
+export function Button({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+  busy = false,
+  accessibilityLabel = label,
+}: Readonly<ButtonProps>) {
   const theme = useTheme();
   const [background, text, border] =
     variant === 'primary' ? [theme.accent, theme.onAccent, theme.accent] : [theme.surface, theme.text, theme.border];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled, busy }}
       disabled={disabled}
       onPress={onPress}

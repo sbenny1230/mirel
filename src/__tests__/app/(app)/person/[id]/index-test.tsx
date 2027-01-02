@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 
 import PersonScreen from '@/app/(app)/person/[id]/index';
-import type { PersonInput } from '@/lib/model';
+import { ModelRepository, type PersonInput } from '@/lib/model';
 
 import { createAppDevice, renderInApp, renderStillOpening } from '../../../../../../test/render-in-app';
 
@@ -45,6 +45,21 @@ describe('PersonScreen', () => {
     expect(screen.getByText('Nickname')).toBeOnTheScreen();
     expect(screen.getByText('Ada')).toBeOnTheScreen();
     expect(screen.getByText('Friend from uni')).toBeOnTheScreen();
+  });
+
+  it('opens and edits someone in a space that is not selected', async () => {
+    const app = await createAppDevice();
+    const family = new ModelRepository(app.device.engine, await app.device.session.createSpace());
+    const id = await family.createPerson({ name: 'Grace' });
+    jest.mocked(useLocalSearchParams).mockReturnValue({ id });
+    await renderInApp(<PersonScreen />, app);
+    const user = userEvent.setup();
+
+    expect(screen.getByRole('header', { name: 'Grace' })).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Delete' }));
+    await user.press(screen.getByRole('button', { name: 'Delete Grace' }));
+
+    expect(family.getPerson(id)).toBeNull();
   });
 
   it('leaves out details that are empty', async () => {
