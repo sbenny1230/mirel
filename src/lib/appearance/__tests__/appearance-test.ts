@@ -11,7 +11,7 @@ function memoryStorage(initial: Record<string, string> = {}): PreferenceStorage 
   };
 }
 
-const KEY = 'mirel/appearance/theme-mode';
+const STORAGE_KEY = 'mirel/appearance/theme-mode';
 
 const broken: PreferenceStorage = {
   getItem: () => {
@@ -24,12 +24,12 @@ const broken: PreferenceStorage = {
 
 describe('loadThemeMode', () => {
   it.each(['system', 'light', 'dark'] as const)('reads a saved %s', (mode) => {
-    expect(loadThemeMode(memoryStorage({ [KEY]: mode }))).toBe(mode);
+    expect(loadThemeMode(memoryStorage({ [STORAGE_KEY]: mode }))).toBe(mode);
   });
 
   it('follows the device when nothing is saved, the value is unknown, or there is no storage', () => {
     expect(loadThemeMode(memoryStorage())).toBe('system');
-    expect(loadThemeMode(memoryStorage({ [KEY]: 'sepia' }))).toBe('system');
+    expect(loadThemeMode(memoryStorage({ [STORAGE_KEY]: 'sepia' }))).toBe('system');
     expect(loadThemeMode(undefined)).toBe('system');
   });
 
@@ -40,7 +40,7 @@ describe('loadThemeMode', () => {
 
 describe('createThemeModeStore', () => {
   it('starts with the saved mode, saves changes and tells subscribers', () => {
-    const storage = memoryStorage({ [KEY]: 'light' });
+    const storage = memoryStorage({ [STORAGE_KEY]: 'light' });
     const store = createThemeModeStore(storage);
     const listener = jest.fn();
     const unsubscribe = store.subscribe(listener);
@@ -49,7 +49,7 @@ describe('createThemeModeStore', () => {
     store.set('dark');
 
     expect(store.get()).toBe('dark');
-    expect(storage.data[KEY]).toBe('dark');
+    expect(storage.data[STORAGE_KEY]).toBe('dark');
     expect(listener).toHaveBeenCalledTimes(1);
 
     unsubscribe();

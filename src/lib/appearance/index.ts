@@ -9,7 +9,7 @@ export interface PreferenceStorage {
   setItem(key: string, value: string): void;
 }
 
-const THEME_MODE_KEY = 'mirel/appearance/theme-mode';
+const THEME_MODE_STORAGE_KEY = 'mirel/appearance/theme-mode';
 
 function isThemeMode(value: string | null): value is ThemeMode {
   return THEME_MODES.includes(value as ThemeMode);
@@ -22,7 +22,7 @@ function isThemeMode(value: string | null): value is ThemeMode {
  */
 export function loadThemeMode(storage: PreferenceStorage | undefined): ThemeMode {
   try {
-    const saved = storage?.getItem(THEME_MODE_KEY) ?? null;
+    const saved = storage?.getItem(THEME_MODE_STORAGE_KEY) ?? null;
     return isThemeMode(saved) ? saved : 'system';
   } catch {
     return 'system';
@@ -32,7 +32,7 @@ export function loadThemeMode(storage: PreferenceStorage | undefined): ThemeMode
 /** Saves the theme mode. A storage failure only means it isn't remembered. */
 function saveThemeMode(storage: PreferenceStorage | undefined, mode: ThemeMode): void {
   try {
-    storage?.setItem(THEME_MODE_KEY, mode);
+    storage?.setItem(THEME_MODE_STORAGE_KEY, mode);
   } catch {
     // Keep the choice for this session; it just won't survive a restart.
   }
