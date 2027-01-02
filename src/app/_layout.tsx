@@ -1,7 +1,7 @@
-import { DarkTheme, DefaultTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
+import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { Observe, ObserveErrorBoundary, ObserveRoot } from 'expo-observe';
 import { useEffect } from 'react';
-import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { Button } from '@/components/button';
 import { ErrorScreen } from '@/components/error-screen';
@@ -11,7 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { VaultProvider } from '@/components/vault-provider';
 import { useAccount, type Account } from '@/hooks/use-account';
-import { useTheme } from '@/hooks/use-theme';
+import { useNavigationTheme, useTheme } from '@/hooks/use-theme';
 import { useVaultContext } from '@/hooks/use-vault';
 import type { VaultState } from '@/lib/vault';
 
@@ -83,7 +83,7 @@ function RootNavigator() {
   if (!entry) {
     return (
       <ThemedView style={styles.loading}>
-        <ActivityIndicator accessibilityLabel="Loading" color={theme.text} />
+        <ActivityIndicator accessibilityLabel="Loading" color={theme.accentText} />
       </ThemedView>
     );
   }
@@ -109,9 +109,8 @@ function RootNavigator() {
 }
 
 function RootLayout() {
-  const colorScheme = useColorScheme();
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={useNavigationTheme()}>
       {/* Records render errors, then shows a retry screen instead of a blank app. */}
       <ObserveErrorBoundary fallback={({ resetError }) => <ErrorScreen onRetry={resetError} />}>
         <SessionProvider>

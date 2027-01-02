@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react-native';
-import { DefaultTheme, ThemeProvider } from 'expo-router';
+import { ThemeProvider } from 'expo-router';
 import { type ReactElement, type ReactNode } from 'react';
 import { SafeAreaProvider, type Metrics } from 'react-native-safe-area-context';
+
+import { useNavigationTheme } from '@/hooks/use-theme';
 
 // A fixed phone-sized frame. The real provider measures the native window,
 // which doesn't exist under Jest, so without metrics it renders nothing.
@@ -13,7 +15,7 @@ const testMetrics: Metrics = {
 function Providers({ children }: Readonly<{ children: ReactNode }>) {
   return (
     <SafeAreaProvider initialMetrics={testMetrics}>
-      <ThemeProvider value={DefaultTheme}>{children}</ThemeProvider>
+      <ThemeProvider value={useNavigationTheme()}>{children}</ThemeProvider>
     </SafeAreaProvider>
   );
 }

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface TextFieldProps extends Pick<
@@ -63,8 +63,8 @@ export function TextField({
           styles.input,
           {
             color: theme.text,
-            backgroundColor: theme.backgroundElement,
-            borderColor: error ? theme.error : theme.textSecondary,
+            backgroundColor: theme.surface,
+            borderColor: error ? theme.error : theme.border,
             borderWidth: error ? 2 : 1,
           },
         ]}
@@ -83,7 +83,7 @@ const styles = StyleSheet.create({
   field: { gap: Spacing.two },
   input: {
     minHeight: 48,
-    borderRadius: 12,
+    borderRadius: Radius.control,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     fontSize: 16,

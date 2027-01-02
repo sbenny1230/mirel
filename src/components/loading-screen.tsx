@@ -8,7 +8,7 @@ export function LoadingScreen({ label = 'Loading' }: Readonly<{ label?: string }
   const theme = useTheme();
   return (
     <ThemedView style={styles.fill}>
-      <ActivityIndicator accessibilityLabel={label} color={theme.text} />
+      <ActivityIndicator accessibilityLabel={label} color={theme.accentText} />
     </ThemedView>
   );
 }

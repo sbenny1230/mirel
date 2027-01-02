@@ -67,7 +67,7 @@ export default function AuthCallbackScreen() {
             <ThemedText type="subtitle" accessibilityRole="header">
               Signing you in
             </ThemedText>
-            <ActivityIndicator accessibilityLabel="Signing in" color={theme.text} />
+            <ActivityIndicator accessibilityLabel="Signing in" color={theme.accentText} />
           </>
         )}
       </SafeAreaView>

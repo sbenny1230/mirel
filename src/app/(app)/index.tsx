@@ -9,7 +9,7 @@ import { LoadingScreen } from '@/components/loading-screen';
 import { SyncStatus } from '@/components/sync-status';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Column, Spacing } from '@/constants/theme';
+import { Column, Radius, Spacing } from '@/constants/theme';
 import { usePeople } from '@/hooks/use-people';
 import { useTheme } from '@/hooks/use-theme';
 import { displayName, type Person } from '@/lib/model';
@@ -28,7 +28,7 @@ function PersonRow({ person }: Readonly<{ person: Person }>) {
       onPress={() => {
         router.push(`/person/${person.id}`);
       }}
-      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.backgroundSelected : 'transparent' }]}
+      style={({ pressed }) => [styles.row, { backgroundColor: pressed ? theme.surfaceSelected : theme.surface }]}
     >
       <ThemedText>{name}</ThemedText>
       {person.relationship ? (
@@ -38,6 +38,11 @@ function PersonRow({ person }: Readonly<{ person: Person }>) {
       ) : null}
     </Pressable>
   );
+}
+
+/** Space between the person cards. */
+function Gap() {
+  return <View style={styles.gap} />;
 }
 
 function EmptyState() {
@@ -74,9 +79,9 @@ export default function PeopleScreen() {
             accessibilityRole="button"
             accessibilityLabel="Add person"
             onPress={openAddForm}
-            style={({ pressed }) => [styles.add, { backgroundColor: theme.text, opacity: pressed ? 0.85 : 1 }]}
+            style={({ pressed }) => [styles.add, { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 }]}
           >
-            <ThemedText type="subtitle" style={[styles.addLabel, { color: theme.background }]} accessible={false}>
+            <ThemedText type="subtitle" style={[styles.addLabel, { color: theme.onAccent }]} accessible={false}>
               +
             </ThemedText>
           </Pressable>
@@ -89,9 +94,7 @@ export default function PeopleScreen() {
             data={people}
             keyExtractor={(person) => person.id}
             renderItem={({ item }) => <PersonRow person={item} />}
-            ItemSeparatorComponent={() => (
-              <View style={[styles.separator, { backgroundColor: theme.backgroundSelected }]} />
-            )}
+            ItemSeparatorComponent={Gap}
             ListEmptyComponent={EmptyState}
             contentContainerStyle={[styles.list, people.length === 0 && styles.grow]}
           />
@@ -117,8 +120,15 @@ const styles = StyleSheet.create({
   addLabel: { lineHeight: 36 },
   list: { paddingHorizontal: Spacing.four, paddingBottom: Spacing.five },
   grow: { flexGrow: 1 },
-  row: { minHeight: 56, justifyContent: 'center', paddingVertical: Spacing.two, gap: Spacing.half },
-  separator: { height: StyleSheet.hairlineWidth },
+  row: {
+    minHeight: 56,
+    justifyContent: 'center',
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.card,
+    gap: Spacing.half,
+  },
+  gap: { height: Spacing.two },
   empty: { ...Column, flex: 1, justifyContent: 'center', gap: Spacing.four },
   centred: { textAlign: 'center' },
 });
