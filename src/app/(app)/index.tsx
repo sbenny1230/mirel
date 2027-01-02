@@ -20,6 +20,10 @@ const openAddForm = () => {
   router.push('/person/new');
 };
 
+const openAppearance = () => {
+  router.push('/settings/appearance');
+};
+
 function PersonRow({ person }: Readonly<{ person: Person }>) {
   const theme = useTheme();
   const name = displayName(person);
@@ -90,16 +94,30 @@ export default function PeopleScreen() {
           <ThemedText type="subtitle" accessibilityRole="header">
             People
           </ThemedText>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Add person"
-            onPress={openAddForm}
-            style={({ pressed }) => [styles.add, { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 }]}
-          >
-            <ThemedText type="subtitle" style={[styles.addLabel, { color: theme.onAccent }]} accessible={false}>
-              +
-            </ThemedText>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
+              accessibilityHint="Theme and appearance"
+              onPress={openAppearance}
+              style={({ pressed }) => [
+                styles.settings,
+                { backgroundColor: pressed ? theme.surfaceSelected : theme.accentSoft },
+              ]}
+            >
+              <ThemedText type="smallBold">Settings</ThemedText>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Add person"
+              onPress={openAddForm}
+              style={({ pressed }) => [styles.add, { backgroundColor: theme.accent, opacity: pressed ? 0.85 : 1 }]}
+            >
+              <ThemedText type="subtitle" style={[styles.addLabel, { color: theme.onAccent }]} accessible={false}>
+                +
+              </ThemedText>
+            </Pressable>
+          </View>
         </View>
         <SyncStatus />
         <SpaceSwitcher />
@@ -141,6 +159,13 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
+  },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  settings: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
   },
   add: { minWidth: 48, minHeight: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   addLabel: { lineHeight: 36 },

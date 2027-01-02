@@ -1,8 +1,9 @@
 import { SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { Observe, ObserveErrorBoundary, ObserveRoot } from 'expo-observe';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
+import { AppearanceProvider } from '@/components/appearance-provider';
 import { Button } from '@/components/button';
 import { ErrorScreen } from '@/components/error-screen';
 import { FormScreen } from '@/components/form-screen';
@@ -108,18 +109,25 @@ function RootNavigator() {
   );
 }
 
+/** The navigation theme, in the palette and the light/dark mode the person chose. */
+function NavigationTheme({ children }: Readonly<{ children: ReactNode }>) {
+  return <ThemeProvider value={useNavigationTheme()}>{children}</ThemeProvider>;
+}
+
 function RootLayout() {
   return (
-    <ThemeProvider value={useNavigationTheme()}>
-      {/* Records render errors, then shows a retry screen instead of a blank app. */}
-      <ObserveErrorBoundary fallback={({ resetError }) => <ErrorScreen onRetry={resetError} />}>
-        <SessionProvider>
-          <VaultProvider>
-            <RootNavigator />
-          </VaultProvider>
-        </SessionProvider>
-      </ObserveErrorBoundary>
-    </ThemeProvider>
+    <AppearanceProvider>
+      <NavigationTheme>
+        {/* Records render errors, then shows a retry screen instead of a blank app. */}
+        <ObserveErrorBoundary fallback={({ resetError }) => <ErrorScreen onRetry={resetError} />}>
+          <SessionProvider>
+            <VaultProvider>
+              <RootNavigator />
+            </VaultProvider>
+          </SessionProvider>
+        </ObserveErrorBoundary>
+      </NavigationTheme>
+    </AppearanceProvider>
   );
 }
 

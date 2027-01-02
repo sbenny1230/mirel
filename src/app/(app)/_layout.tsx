@@ -41,6 +41,7 @@ export default function AppLayout() {
         <Stack.Screen name="person/[id]/edit" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]/note/new" options={formSheet} />
         <Stack.Screen name="person/[id]/note/[noteId]" options={formSheet} />
+        <Stack.Screen name="settings/appearance" />
       </Stack>
     </DataProviders>
   );

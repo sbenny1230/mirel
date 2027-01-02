@@ -10,3 +10,8 @@ jest.mock('expo-observe', () => {
   });
   return { ...actual, Observe };
 });
+
+// Installs a native-SQLite-backed global localStorage, which doesn't exist
+// under Jest. Every UI test loads it (through AppearanceProvider), so skip the
+// install; tests that need storage give `globalThis.localStorage` a fake.
+jest.mock('expo-sqlite/localStorage/install', () => ({}));
