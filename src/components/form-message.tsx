@@ -26,7 +26,7 @@ export function FormProgress({ label }: Readonly<{ label: string }>) {
   }, [label]);
   return (
     <View style={styles.progress}>
-      <ActivityIndicator accessibilityLabel={label} color={theme.text} />
+      <ActivityIndicator accessibilityLabel={label} color={theme.accentText} />
       <ThemedText>{label}</ThemedText>
     </View>
   );

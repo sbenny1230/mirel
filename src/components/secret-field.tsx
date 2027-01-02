@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export interface SecretFieldProps extends Pick<TextInputProps, 'autoComplete' | 'autoFocus' | 'onSubmitEditing'> {
@@ -38,10 +38,7 @@ export function SecretField({
           autoCapitalize={hideable ? 'none' : 'characters'}
           autoCorrect={false}
           spellCheck={false}
-          style={[
-            styles.input,
-            { color: theme.text, backgroundColor: theme.backgroundElement, borderColor: theme.textSecondary },
-          ]}
+          style={[styles.input, { color: theme.text, backgroundColor: theme.surface, borderColor: theme.border }]}
           {...input}
         />
         {hideable && (
@@ -69,7 +66,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
     minHeight: 48,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: Radius.control,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
     fontSize: 16,

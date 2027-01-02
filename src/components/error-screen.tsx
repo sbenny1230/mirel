@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const TITLE = 'Something went wrong';
@@ -38,12 +38,11 @@ export function ErrorScreen({ onRetry }: Readonly<ErrorScreenProps>) {
         <Pressable
           accessibilityRole="button"
           onPress={onRetry}
-          style={({ pressed }) => [
-            styles.button,
-            { backgroundColor: pressed ? theme.backgroundElement : theme.backgroundSelected },
-          ]}
+          style={({ pressed }) => [styles.button, { backgroundColor: pressed ? theme.surfaceSelected : theme.accent }]}
         >
-          <ThemedText type="smallBold">Try again</ThemedText>
+          <ThemedText type="smallBold" style={{ color: theme.onAccent }}>
+            Try again
+          </ThemedText>
         </Pressable>
       </SafeAreaView>
     </ThemedView>
@@ -62,6 +61,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: Spacing.four,
     paddingVertical: Spacing.two,
-    borderRadius: 12,
+    borderRadius: Radius.pill,
   },
 });

@@ -95,7 +95,7 @@ export default function SignInScreen() {
             {providers.length === 0 && (
               <ThemedText themeColor="textSecondary">Sign-in isn&apos;t set up in this build yet.</ThemedText>
             )}
-            {busy && <ActivityIndicator accessibilityLabel="Signing in" color={theme.text} />}
+            {busy && <ActivityIndicator accessibilityLabel="Signing in" color={theme.accentText} />}
           </View>
 
           {failed && (

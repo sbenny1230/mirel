@@ -2,6 +2,7 @@ import { screen, userEvent } from '@testing-library/react-native';
 
 import { AppleSignInButton as WebAppleSignInButton } from '@/components/apple-sign-in-button.tsx';
 import { Button } from '@/components/button';
+import { Colors } from '@/constants/theme';
 
 import { renderWithProviders } from '../../../test/render-with-providers';
 
@@ -26,6 +27,22 @@ describe('Button', () => {
     expect(button).toBeBusy();
     await user.press(button);
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+describe('Button colours', () => {
+  it('fills a primary button with the pastel accent', async () => {
+    await renderWithProviders(<Button label="Save" onPress={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveStyle({ backgroundColor: Colors.light.accent });
+    expect(screen.getByText('Save')).toHaveStyle({ color: Colors.light.onAccent });
+  });
+
+  it('outlines a secondary button so its edge is visible', async () => {
+    await renderWithProviders(<Button label="Cancel" variant="secondary" onPress={jest.fn()} />);
+    expect(screen.getByRole('button', { name: 'Cancel' })).toHaveStyle({
+      backgroundColor: Colors.light.surface,
+      borderColor: Colors.light.border,
+    });
   });
 });
 
