@@ -45,6 +45,30 @@ function watchDatabaseRequests(page: Page) {
   return sent;
 }
 
+/** From a person's screen and back to it. */
+async function addAndDeleteNote(page: Page, testInfo: TestInfo) {
+  await expect(page.getByText('What do they love?')).toBeVisible();
+  await page.getByRole('button', { name: 'Add note' }).click();
+  await expect(page).toHaveTitle('Add a note · Mirel');
+  await page.getByRole('radio', { name: 'Moment' }).click();
+  await expect(page.getByRole('radio', { name: 'Moment' })).toBeChecked();
+  await page.getByRole('textbox', { name: 'Date' }).fill('2026-02-30');
+  await page.getByRole('textbox', { name: 'Note' }).fill('Met in Paris');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.getByText('Date must be a real date written as YYYY-MM-DD.')).toBeVisible();
+  await expectNoBlockingAxeViolations(page, testInfo, 'add note (with an error)');
+  await page.getByRole('textbox', { name: 'Date' }).fill('2026-02-28');
+  await page.getByRole('button', { name: 'Save note' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Moments' })).toBeVisible();
+  await expectNoBlockingAxeViolations(page, testInfo, 'person (with a note)');
+  await page.getByRole('button', { name: /Met in Paris/ }).click();
+  await expect(page.getByRole('heading', { name: 'Edit note' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Delete note' }).click();
+  await expect(page.getByText('What do they love?')).toBeVisible();
+}
+
 test('a guest can add, view, edit and delete a person, all on the device', async ({
   page,
   consoleErrors,
@@ -86,6 +110,8 @@ test('a guest can add, view, edit and delete a person, all on the device', async
   await page.getByRole('button', { name: 'Save changes' }).click();
   // The list stays mounted under the detail screen on web, and shows it too.
   await expect(page.getByText('Best friend')).toHaveCount(2);
+
+  await addAndDeleteNote(page, testInfo);
 
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Delete Ada Lovelace?' })).toBeVisible();

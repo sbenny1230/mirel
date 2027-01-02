@@ -11,6 +11,7 @@ import { GiftsSection } from '@/components/gifts-section';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { WithPerson } from '@/components/with-person';
+import { NotesSection } from '@/components/notes-section';
 import { Column, Spacing } from '@/constants/theme';
 
 function Detail({ label, value }: Readonly<{ label: string; value: string }>) {
@@ -53,6 +54,7 @@ export default function PersonScreen() {
               </ThemedText>
               {person.nickname ? <Detail label="Nickname" value={person.nickname} /> : null}
               {person.relationship ? <Detail label="Relationship" value={person.relationship} /> : null}
+              <NotesSection personId={person.id} />
               {/* Notes, dates and gift ideas go here in later stories. */}
               <GiftsSection personId={person.id} repository={repository} />
               <View style={styles.actions}>

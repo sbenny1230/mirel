@@ -1,3 +1,4 @@
+export * from './notes';
 export * from './parse';
 export * from './occasions';
 export * from './people';

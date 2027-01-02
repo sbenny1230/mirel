@@ -38,6 +38,9 @@ export const ROUTES: readonly E2ERoute[] = [
   { file: 'sign-in.tsx', path: '/sign-in', heading: 'Create your passphrase', title: 'Create your passphrase · Mirel' },
   // Without a `code` the callback can't finish, so it shows its error state.
   { file: 'auth/callback.tsx', path: '/auth/callback', heading: "Sign-in didn't finish", title: 'Signing in · Mirel' },
+  // Notes on a person's page.
+  needsVault('(app)/person/[id]/note/new.tsx', '/person/e2e-person/note/new'),
+  needsVault('(app)/person/[id]/note/[noteId].tsx', '/person/e2e-person/note/e2e-note'),
   {
     file: 'create-vault.tsx',
     path: '/create-vault',
