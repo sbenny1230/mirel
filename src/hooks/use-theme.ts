@@ -7,10 +7,14 @@ import { DarkTheme, DefaultTheme, type Theme } from 'expo-router';
 import { useMemo } from 'react';
 
 import { Colors } from '@/constants/theme';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { resolveScheme } from '@/lib/appearance';
 
+/** Light or dark: the person's choice, or the device's when they chose System. */
 function useScheme() {
-  return useColorScheme() === 'dark' ? 'dark' : 'light';
+  const { mode } = useAppearance();
+  return resolveScheme(mode, useColorScheme());
 }
 
 /** The current palette's colours for the current colour scheme. */
