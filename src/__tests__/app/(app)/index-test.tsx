@@ -40,6 +40,14 @@ describe('PeopleScreen', () => {
     expect(screen.getByText('Friend from uni')).toBeOnTheScreen();
   });
 
+  it('opens the appearance settings', async () => {
+    await renderInApp(<PeopleScreen />);
+
+    await userEvent.setup().press(screen.getByRole('button', { name: 'Settings' }));
+
+    expect(router.push).toHaveBeenCalledWith('/settings/appearance');
+  });
+
   it('opens a person', async () => {
     const app = await createAppDevice();
     const id = await app.people.createPerson({ name: 'Grace' });

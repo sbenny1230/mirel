@@ -28,6 +28,7 @@ export default function AppLayout() {
         {/* Forms slide up over the screen they came from. */}
         <Stack.Screen name="person/new" options={{ presentation: 'modal' }} />
         <Stack.Screen name="person/[id]/edit" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="settings/appearance" />
       </Stack>
     </SyncProvider>
   );
