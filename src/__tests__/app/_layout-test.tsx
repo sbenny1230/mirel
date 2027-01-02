@@ -38,12 +38,18 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'space-1' }));
 const mockBackend: { current: FakeBackend | null } = { current: null };
 jest.mock('@/lib/vault/backend', () => ({ createSupabaseVaultBackend: () => mockBackend.current }));
 
+const mockNoSpaces: string[] = [];
 const mockDispose = jest.fn();
 const mockOpened = jest.fn<undefined, [string]>();
 jest.mock('@/lib/sync/app-session', () => {
   const opener = (kind: string) => (userId: string) => {
     mockOpened(`${kind}:${userId}`);
-    return Promise.resolve({ start: () => Promise.resolve(), dispose: mockDispose });
+    return Promise.resolve({
+      start: () => Promise.resolve(),
+      dispose: mockDispose,
+      getSpaceIds: () => mockNoSpaces,
+      subscribeSpaces: () => () => undefined,
+    });
   };
   return { openAppSyncSession: opener('server'), openLocalSyncSession: opener('device') };
 });
@@ -72,6 +78,7 @@ const routes = {
   '(app)/person/new': () => <Text accessibilityRole="header">Add a person</Text>,
   '(app)/person/[id]/index': () => <Text accessibilityRole="header">Person</Text>,
   '(app)/person/[id]/edit': () => <Text accessibilityRole="header">Edit person</Text>,
+  '(app)/space/new': () => <Text accessibilityRole="header">New shared space</Text>,
   'sign-in': SignInStub,
   'create-vault': () => <Text accessibilityRole="header">Create vault</Text>,
   unlock: UnlockScreen,

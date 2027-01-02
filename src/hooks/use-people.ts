@@ -1,39 +1,44 @@
 import { useMemo } from 'react';
 
 import { useEntities, useSyncEngine, useSyncLoaded } from '@/hooks/use-sync';
-import { useVaultState } from '@/hooks/use-vault';
+import { useSelectedSpace } from '@/hooks/use-spaces';
 import { KINDS, ModelRepository, parsePerson, sortPeople, type Person } from '@/lib/model';
 
-/** The private "My people" space. Screens in (app) always have an unlocked vault. */
-function usePersonalSpaceId(): string | null {
-  const vault = useVaultState();
-  return vault.status === 'unlocked' ? vault.vault.personalSpace.id : null;
-}
-
-/** Typed reads and writes in the personal space, or null while sync is opening. */
+/** Typed reads and writes in the selected space, or null while sync is opening. */
 export function usePeopleRepository(): ModelRepository | null {
   const engine = useSyncEngine();
-  const spaceId = usePersonalSpaceId();
-  return useMemo(() => (engine && spaceId ? new ModelRepository(engine, spaceId) : null), [engine, spaceId]);
+  const { spaceId } = useSelectedSpace();
+  return useMemo(() => (engine ? new ModelRepository(engine, spaceId) : null), [engine, spaceId]);
 }
 
 /**
- * Everyone in the personal space, A–Z, or null while the local store is
+ * Everyone in the selected space, A–Z, or null while the local store is
  * still opening. Re-renders on local edits and on changes from other devices.
  */
 export function usePeople(): Person[] | null {
   const loaded = useSyncLoaded();
-  const spaceId = usePersonalSpaceId();
-  const entities = useEntities(KINDS.person, spaceId ?? undefined);
+  const { spaceId } = useSelectedSpace();
+  const entities = useEntities(KINDS.person, spaceId);
   return useMemo(() => {
-    if (!loaded || !spaceId) return null;
+    if (!loaded) return null;
     return sortPeople(entities.map(parsePerson).filter((person): person is Person => person !== null));
-  }, [loaded, spaceId, entities]);
+  }, [loaded, entities]);
 }
 
-/** One person: undefined while loading, null if there is no such person. */
-export function usePerson(id: string | undefined): Person | null | undefined {
-  const people = usePeople();
-  if (!people) return undefined;
-  return people.find((person) => person.id === id) ?? null;
+interface PersonInSpace {
+  person: Person;
+  /** Reads and writes in the space this person is in, whichever one is selected. */
+  repository: ModelRepository;
+}
+
+/** One person, in any space: undefined while loading, null if there is no such person. */
+export function usePerson(id: string | undefined): PersonInSpace | null | undefined {
+  const engine = useSyncEngine();
+  const loaded = useSyncLoaded();
+  const entity = useEntities(KINDS.person).find((candidate) => candidate.id === id);
+  return useMemo(() => {
+    if (!engine || !loaded) return undefined;
+    const person = entity && parsePerson(entity);
+    return person ? { person, repository: new ModelRepository(engine, entity.spaceId) } : null;
+  }, [engine, loaded, entity]);
 }

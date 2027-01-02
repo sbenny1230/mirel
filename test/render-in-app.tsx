@@ -1,6 +1,7 @@
 import { act } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 
+import { SpaceProvider } from '@/components/space-provider';
 import { SyncProvider } from '@/components/sync-provider';
 import { VaultContext, type VaultContextValue } from '@/components/vault-provider';
 import type { UnlockedVault } from '@/lib/crypto';
@@ -18,9 +19,9 @@ import {
 import { renderWithProviders } from './render-with-providers';
 
 /** One device's sync session, with "My people" as the test space. */
-export async function createAppDevice() {
+export async function createAppDevice(opts?: Parameters<typeof testDevice>[2]) {
   const sodium = await getSodium();
-  const device = await testDevice(new FakeServer(), generateSpaceKey(sodium));
+  const device = await testDevice(new FakeServer(), generateSpaceKey(sodium), opts);
   const vault: UnlockedVault = {
     ...testVault(sodium),
     personalSpace: { id: TEST_SPACE, key: generateSpaceKey(sodium) },
@@ -34,7 +35,7 @@ function renderWithSession(ui: ReactElement, vault: UnlockedVault, open: () => P
   return renderWithProviders(
     <VaultContext value={value}>
       <SyncProvider userId="user-1" vault={vault} open={open}>
-        {ui}
+        <SpaceProvider>{ui}</SpaceProvider>
       </SyncProvider>
     </VaultContext>,
   );

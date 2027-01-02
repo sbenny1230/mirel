@@ -74,3 +74,39 @@ test('a guest can add, view, edit and delete a person, all on the device', async
   expect(sent).toEqual([]);
   expect(consoleErrors).toEqual([]);
 });
+
+test('a guest can make a second space and switch to it, and it survives a reload', async ({
+  page,
+  consoleErrors,
+}, testInfo) => {
+  test.setTimeout(60_000);
+  const sent = watchDatabaseRequests(page);
+  await createGuestVault(page);
+
+  await page.getByRole('button', { name: 'New shared space' }).click();
+  await expect(page).toHaveTitle('New shared space · Mirel');
+  await expectNoBlockingAxeViolations(page, testInfo, 'new shared space');
+  await page.getByRole('textbox', { name: 'Name' }).fill('Family');
+  await page.getByRole('button', { name: 'Create space' }).click();
+  await expect(page.getByRole('radio', { name: 'Family' })).toBeChecked();
+
+  await page.getByRole('button', { name: 'Add person' }).click();
+  await page.getByRole('textbox', { name: 'Name', exact: true }).fill('Grace Hopper');
+  await page.getByRole('button', { name: 'Save person' }).click();
+  await expect(page.getByRole('link', { name: 'Grace Hopper' })).toBeVisible();
+  await expectNoBlockingAxeViolations(page, testInfo, 'people (with a space switcher)');
+  await page.getByRole('radio', { name: 'My people' }).click();
+  await expect(page.getByRole('link', { name: 'Grace Hopper' })).toBeHidden();
+
+  // The space's name is encrypted, and its key is only stored sealed.
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('Family');
+
+  await page.reload();
+  await page.getByRole('textbox', { name: 'Passphrase' }).fill(PHRASE);
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await page.getByRole('radio', { name: 'Family' }).click();
+  await expect(page.getByRole('link', { name: 'Grace Hopper' })).toBeVisible();
+
+  expect(sent).toEqual([]);
+  expect(consoleErrors).toEqual([]);
+});

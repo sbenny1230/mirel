@@ -7,6 +7,7 @@ import {
   type NoteInput,
   type OccasionInput,
   type PersonInput,
+  type SpaceMetaInput,
 } from './types';
 
 export type ValidationCode = 'required' | 'invalid' | 'not_found';
@@ -109,6 +110,10 @@ type Compact<T> = { [K in keyof T as undefined extends T[K] ? never : K]: T[K] }
 /** Copies only the defined properties, so optional fields stay absent. */
 function compact<T extends object>(value: T): Compact<T> {
   return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Compact<T>;
+}
+
+export function validateSpaceMeta(raw: Raw): SpaceMetaInput {
+  return { name: requiredText(raw, 'name', 'Name') };
 }
 
 export function validatePerson(raw: Raw): PersonInput {

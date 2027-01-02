@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 import { LoadingScreen } from '@/components/loading-screen';
 import { PersonNotFound } from '@/components/person-not-found';
-import { usePeopleRepository, usePerson } from '@/hooks/use-people';
+import { usePerson } from '@/hooks/use-people';
 import type { ModelRepository, Person } from '@/lib/model';
 
 /**
@@ -14,9 +14,8 @@ export function WithPerson({
   children,
 }: Readonly<{ children: (person: Person, repository: ModelRepository) => ReactNode }>) {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const repository = usePeopleRepository();
-  const person = usePerson(id);
-  if (!repository || person === undefined) return <LoadingScreen />;
-  if (!person) return <PersonNotFound />;
-  return <>{children(person, repository)}</>;
+  const found = usePerson(id);
+  if (found === undefined) return <LoadingScreen />;
+  if (!found) return <PersonNotFound />;
+  return <>{children(found.person, found.repository)}</>;
 }

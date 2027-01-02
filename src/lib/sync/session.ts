@@ -27,7 +27,9 @@ export interface SyncSessionOptions {
   keyring: MemoryKeyRing;
   network: NetworkSource;
   foreground: ForegroundSource;
-  /** Runs before each sync, e.g. to refresh space keys loaded from cache. */
+  /** Makes and saves a new space, adds its key to the keyring and returns its id. */
+  createSpace: () => Promise<string>;
+  /** Runs before each sync, e.g. to load the keys of spaces the user has joined. */
   beforeSync?: () => Promise<void>;
   /** Delay after a local write before syncing, so bursts of edits go together. */
   debounceMs?: number;
@@ -46,11 +48,15 @@ export const DEFAULT_SYNC_DEBOUNCE_MS = 2000;
 export class SyncSession {
   private status: SyncStatus = { online: true, syncing: false, pendingCount: 0, lastError: null };
   private readonly statusListeners = new Set<() => void>();
+  private spaceIds: readonly string[];
+  private readonly spaceListeners = new Set<() => void>();
   private readonly cleanups: (() => void)[] = [];
   private debounce: ReturnType<typeof setTimeout> | undefined;
   private disposed = false;
 
-  constructor(private readonly opts: SyncSessionOptions) {}
+  constructor(private readonly opts: SyncSessionOptions) {
+    this.spaceIds = opts.keyring.spaceIds();
+  }
 
   get engine(): SyncEngine {
     return this.opts.engine;
@@ -84,6 +90,7 @@ export class SyncSession {
     try {
       await this.opts.beforeSync?.();
       if (this.wipeIfDisposed()) return;
+      this.refreshSpaces();
       const result = await this.opts.engine.sync();
       if (!result.ok) lastError = result.error ?? new Error('Sync failed');
     } catch (error) {
@@ -103,12 +110,31 @@ export class SyncSession {
     return () => this.statusListeners.delete(listener);
   }
 
+  /** Every space the user can open. The same array until it changes. */
+  getSpaceIds(): readonly string[] {
+    return this.spaceIds;
+  }
+
+  subscribeSpaces(listener: () => void): () => void {
+    this.spaceListeners.add(listener);
+    return () => this.spaceListeners.delete(listener);
+  }
+
+  /** Makes a new space, ready to write to, and returns its id. */
+  async createSpace(): Promise<string> {
+    const id = await this.opts.createSpace();
+    if (this.wipeIfDisposed()) throw new Error('The vault was locked');
+    this.refreshSpaces();
+    return id;
+  }
+
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.clearDebounce();
     for (const cleanup of this.cleanups.splice(0)) cleanup();
     this.statusListeners.clear();
+    this.spaceListeners.clear();
     this.opts.keyring.clear();
   }
 
@@ -124,6 +150,14 @@ export class SyncSession {
     if (!this.isDisposed()) return false;
     this.opts.keyring.clear();
     return true;
+  }
+
+  private refreshSpaces(): void {
+    const next = this.opts.keyring.spaceIds();
+    // The keyring only ever gains spaces until it's cleared.
+    if (next.length === this.spaceIds.length) return;
+    this.spaceIds = next;
+    for (const listener of this.spaceListeners) listener();
   }
 
   // --- triggers ------------------------------------------------------------

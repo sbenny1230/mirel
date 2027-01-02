@@ -1,8 +1,14 @@
 import type { Entity } from '../sync';
-import type { Gift, Note, Occasion, Person } from './types';
-import { validateGift, validateNote, validateOccasion, validatePerson } from './validation';
+import type { Gift, Note, Occasion, Person, SpaceMeta } from './types';
+import { validateGift, validateNote, validateOccasion, validatePerson, validateSpaceMeta } from './validation';
 
-export const KINDS = { person: 'person', note: 'note', occasion: 'occasion', gift: 'gift' } as const;
+export const KINDS = {
+  person: 'person',
+  note: 'note',
+  occasion: 'occasion',
+  gift: 'gift',
+  spaceMeta: 'space-meta',
+} as const;
 
 /**
  * Builds a parser that never throws: a record of another kind, or one whose
@@ -20,6 +26,7 @@ function parser<T>(kind: string, validate: (fields: Entity['fields']) => Omit<T,
   };
 }
 
+export const parseSpaceMeta = parser<SpaceMeta>(KINDS.spaceMeta, validateSpaceMeta);
 export const parsePerson = parser<Person>(KINDS.person, validatePerson);
 export const parseNote = parser<Note>(KINDS.note, validateNote);
 export const parseOccasion = parser<Occasion>(KINDS.occasion, validateOccasion);

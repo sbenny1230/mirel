@@ -1,4 +1,4 @@
-import { useCallback, useContext, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useContext, useMemo, useRef, useSyncExternalStore } from 'react';
 
 import { SyncContext, type SyncContextValue } from '@/components/sync-provider';
 import type { Entity, SyncEngine, SyncStatus } from '@/lib/sync';
@@ -53,6 +53,25 @@ export function useSyncLoaded(): boolean {
   const subscribe = useCallback((listener: () => void) => engine?.subscribe(listener) ?? noopSubscribe(), [engine]);
   const getSnapshot = useCallback(() => engine?.isLoaded ?? false, [engine]);
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+const NO_SPACES: readonly string[] = [];
+
+/** The ids of every space the user can open. Re-renders when they make or join one. */
+export function useSpaceIds(): readonly string[] {
+  const { session } = useSyncContext();
+  const subscribe = useCallback(
+    (listener: () => void) => session?.subscribeSpaces(listener) ?? noopSubscribe(),
+    [session],
+  );
+  const getSnapshot = useCallback(() => session?.getSpaceIds() ?? NO_SPACES, [session]);
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Makes a new space and returns its id, or null while sync is opening. */
+export function useSpaceMaker(): (() => Promise<string>) | null {
+  const { session } = useSyncContext();
+  return useMemo(() => (session ? () => session.createSpace() : null), [session]);
 }
 
 /** True for a guest, whose data stays on this device and never syncs. */
